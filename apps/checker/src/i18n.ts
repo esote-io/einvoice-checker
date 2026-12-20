@@ -4,7 +4,7 @@ export const LANGS: Lang[] = ['en', 'de', 'fr'];
 
 const en = {
   htmlTitle: 'Free e-invoice checker: XRechnung, ZUGFeRD, Factur-X | ESOTE',
-  eyebrow: 'TOOL 01 / E-INVOICE CHECKER · FREE',
+  eyebrow: 'Tool 01 / E-invoice checker · Free',
   h1: 'Check an e-invoice before you send it.',
   lead: 'Drop a PDF or XML invoice. We check it against the official German and French e-invoice rules and explain every problem in plain words. The check runs in your browser, so the file never leaves your computer.',
   dropTitle: 'Drop an invoice here',
@@ -24,10 +24,14 @@ const en = {
     'no-invoice-data': 'This file isn’t an e-invoice yet.',
   },
   summaryFile: 'We checked {file}.',
+  invoiceLine: 'Invoice {number} of {date} from {seller} to {buyer}, total {total}.',
+  checkedAt: 'Checked on {when}',
+  pageOf: 'Page {n} of {total}',
+  backLink: 'Check another invoice at checker.esote.io',
   summaryLocal: 'The check ran in your browser; the file never left your computer.',
-  formatFound: 'FORMAT FOUND',
-  checkedAgainst: 'CHECKED AGAINST',
-  result: 'RESULT',
+  formatFound: 'Format found',
+  checkedAgainst: 'Checked against',
+  result: 'Result',
   plainPdf: 'Plain PDF',
   problems: '{n} {n:problem|problems}',
   warnings: '{n} {n:warning|warnings}',
@@ -44,7 +48,7 @@ const en = {
   skipped: '{n} {n:rule|rules} could not be evaluated because of the structure problems above. Fix those first, then check again.',
   pdfaNote: 'We checked the PDF’s e-invoice parts (attached XML, metadata, attachment marks). A full PDF/A conformance test is part of the converter.',
   rulesUsed: 'Rules used',
-  upsellEyebrow: 'FROM €9/MO · 14-DAY TRIAL, NO CARD',
+  upsellEyebrow: 'From €9/mo · 14-day trial, no card',
   upsellTitle: 'Converting many invoices?',
   upsellText: 'The batch converter turns your PDFs or a spreadsheet into valid Factur-X, ZUGFeRD or XRechnung files.',
   upsellCta: 'See the converter',
@@ -61,6 +65,7 @@ const en = {
   enNotice: 'This tool applies EN 16931-1:2017+A1:2019. Rules: CEN validation artefacts 1.3.17 (EUPL-1.2), KoSIT XRechnung Schematron 2.6.0, Factur-X 1.10 / ZUGFeRD 2.6 (Apache-2.0). ZUGFeRD, Factur-X, XRechnung and Peppol are names of their owners; we are not affiliated with or certified by them.',
   nav: { tools: 'Tools', pricing: 'Pricing', signIn: 'Sign in' },
   language: 'Language',
+  evidence: 'The invoice says {found}; from its other amounts it should be {expected}.',
   skip: 'Skip to content',
   mainNav: 'Main',
   home: 'ESOTE home',
@@ -74,7 +79,7 @@ type Strings = typeof en;
 
 const de: Strings = {
   htmlTitle: 'Kostenloser E-Rechnungs-Prüfer: XRechnung, ZUGFeRD, Factur-X | ESOTE',
-  eyebrow: 'TOOL 01 / E-RECHNUNG PRÜFEN · KOSTENLOS',
+  eyebrow: 'Tool 01 / E-Rechnung prüfen · Kostenlos',
   h1: 'E-Rechnung prüfen, bevor Sie sie versenden.',
   lead: 'Legen Sie eine PDF- oder XML-Rechnung ab. Wir prüfen sie gegen die offiziellen deutschen und französischen Regeln und erklären jeden Fehler verständlich. Die Prüfung läuft in Ihrem Browser; die Datei verlässt Ihren Computer nicht.',
   dropTitle: 'Rechnung hier ablegen',
@@ -94,10 +99,14 @@ const de: Strings = {
     'no-invoice-data': 'Diese Datei ist noch keine E-Rechnung.',
   },
   summaryFile: 'Geprüft: {file}.',
+  invoiceLine: 'Rechnung {number} vom {date} von {seller} an {buyer}, Gesamtbetrag {total}.',
+  checkedAt: 'Geprüft am {when}',
+  pageOf: 'Seite {n} von {total}',
+  backLink: 'Weitere Rechnungen prüfen: checker.esote.io',
   summaryLocal: 'Die Prüfung lief in Ihrem Browser; die Datei hat Ihren Computer nicht verlassen.',
-  formatFound: 'ERKANNTES FORMAT',
-  checkedAgainst: 'GEPRÜFT GEGEN',
-  result: 'ERGEBNIS',
+  formatFound: 'Erkanntes Format',
+  checkedAgainst: 'Geprüft gegen',
+  result: 'Ergebnis',
   plainPdf: 'Reines PDF',
   problems: '{n} Fehler',
   warnings: '{n} {n:Hinweis|Hinweise}',
@@ -114,7 +123,7 @@ const de: Strings = {
   skipped: '{n} {n:Regel konnte|Regeln konnten} wegen der Strukturfehler oben nicht ausgewertet werden. Beheben Sie diese zuerst und prüfen Sie erneut.',
   pdfaNote: 'Geprüft wurden die E-Rechnungs-Bestandteile des PDFs (XML-Anhang, Metadaten, Kennzeichnung). Eine vollständige PDF/A-Prüfung ist Teil des Konverters.',
   rulesUsed: 'Verwendete Regeln',
-  upsellEyebrow: 'AB 9 €/MONAT · 14 TAGE TESTEN, OHNE KARTE',
+  upsellEyebrow: 'Ab 9 €/Monat · 14 Tage testen, ohne Karte',
   upsellTitle: 'Viele Rechnungen umzustellen?',
   upsellText: 'Der Stapel-Konverter macht aus PDFs oder einer Tabelle gültige ZUGFeRD-, Factur-X- oder XRechnung-Dateien.',
   upsellCta: 'Zum Konverter',
@@ -131,6 +140,7 @@ const de: Strings = {
   enNotice: 'Dieses Werkzeug wendet EN 16931-1:2017+A1:2019 an. Regeln: CEN-Validierungsartefakte 1.3.17 (EUPL-1.2), KoSIT-XRechnung-Schematron 2.6.0, Factur-X 1.10 / ZUGFeRD 2.6 (Apache-2.0). ZUGFeRD, Factur-X, XRechnung und Peppol sind Namen ihrer Inhaber; wir sind mit ihnen nicht verbunden und nicht von ihnen zertifiziert.',
   nav: { tools: 'Tools', pricing: 'Preise', signIn: 'Anmelden' },
   language: 'Sprache',
+  evidence: 'Die Rechnung nennt {found}; aus den übrigen Beträgen ergibt sich {expected}.',
   skip: 'Zum Inhalt springen',
   mainNav: 'Hauptmenü',
   home: 'ESOTE Startseite',
@@ -142,7 +152,7 @@ const de: Strings = {
 
 const fr: Strings = {
   htmlTitle: 'Vérificateur gratuit de factures électroniques : Factur-X, UBL, CII | ESOTE',
-  eyebrow: 'OUTIL 01 / VÉRIFIER UNE FACTURE ÉLECTRONIQUE · GRATUIT',
+  eyebrow: 'Outil 01 / Vérifier une facture électronique · Gratuit',
   h1: 'Vérifiez une facture électronique avant de l’envoyer.',
   lead: 'Déposez une facture PDF ou XML. Nous la vérifions selon les règles officielles françaises et allemandes et expliquons chaque problème simplement. La vérification se fait dans votre navigateur : le fichier ne quitte pas votre ordinateur.',
   dropTitle: 'Déposez une facture ici',
@@ -162,10 +172,14 @@ const fr: Strings = {
     'no-invoice-data': 'Ce fichier n’est pas encore une facture électronique.',
   },
   summaryFile: 'Fichier vérifié : {file}.',
+  invoiceLine: 'Facture {number} du {date}, de {seller} à {buyer}, total {total}.',
+  checkedAt: 'Vérifié le {when}',
+  pageOf: 'Page {n} sur {total}',
+  backLink: 'Vérifiez d’autres factures sur checker.esote.io',
   summaryLocal: 'La vérification s’est faite dans votre navigateur ; le fichier n’a pas quitté votre ordinateur.',
-  formatFound: 'FORMAT DÉTECTÉ',
-  checkedAgainst: 'VÉRIFIÉ SELON',
-  result: 'RÉSULTAT',
+  formatFound: 'Format détecté',
+  checkedAgainst: 'Vérifié selon',
+  result: 'Résultat',
   plainPdf: 'PDF simple',
   problems: '{n} {n:problème|problèmes}',
   warnings: '{n} {n:avertissement|avertissements}',
@@ -182,7 +196,7 @@ const fr: Strings = {
   skipped: '{n} {n:règle n’a pas pu être évaluée|règles n’ont pas pu être évaluées} à cause des erreurs de structure ci-dessus. Corrigez-les d’abord.',
   pdfaNote: 'Nous avons vérifié les éléments de facture électronique du PDF (XML joint, métadonnées, marquage). Le contrôle PDF/A complet fait partie du convertisseur.',
   rulesUsed: 'Règles utilisées',
-  upsellEyebrow: 'À PARTIR DE 9 €/MOIS · ESSAI 14 JOURS SANS CARTE',
+  upsellEyebrow: 'À partir de 9 €/mois · Essai 14 jours sans carte',
   upsellTitle: 'Beaucoup de factures à convertir ?',
   upsellText: 'Le convertisseur par lots transforme vos PDF ou un tableur en fichiers Factur-X valides.',
   upsellCta: 'Voir le convertisseur',
@@ -199,6 +213,7 @@ const fr: Strings = {
   enNotice: 'Cet outil applique la norme EN 16931-1:2017+A1:2019. Règles : artefacts de validation CEN 1.3.17 (EUPL-1.2), Schematron KoSIT XRechnung 2.6.0, Factur-X 1.10 / ZUGFeRD 2.6 (Apache-2.0). ZUGFeRD, Factur-X, XRechnung et Peppol appartiennent à leurs titulaires ; nous ne sommes ni affiliés ni certifiés par eux.',
   nav: { tools: 'Outils', pricing: 'Tarifs', signIn: 'Connexion' },
   language: 'Langue',
+  evidence: 'La facture indique {found} ; d’après ses autres montants, ce devrait être {expected}.',
   skip: 'Aller au contenu',
   mainNav: 'Menu principal',
   home: 'Accueil ESOTE',
@@ -230,4 +245,21 @@ export function fmt(s: string, vars: Record<string, string | number>): string {
     .replace(/\{(\w+):([^|}]*)\|([^}]*)\}/g, (_, k: string, one: string, other: string) =>
       rules.select(Number(vars[k] ?? 0)) === 'one' ? one : other)
     .replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+}
+
+/** Formats an exact decimal string as money in the given language, without float rounding. */
+export function amount(value: string, currency: string | null, lang: string): string {
+  const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value);
+  if (!m) return value;
+  const intPart = new Intl.NumberFormat(lang).format(BigInt(m[2]!));
+  const dec = new Intl.NumberFormat(lang, { minimumFractionDigits: 1 }).format(1.5).charAt(1);
+  const text = `${m[1]}${intPart}${m[3] ? dec + m[3] : ''}`;
+  return currency ? `${text} ${currency}` : text;
+}
+
+/** One sentence identifying the invoice, or '' if too little could be read. */
+export function invoiceLine(t: { invoiceLine: string }, s: { number: string | null; issueDate: string | null; seller: string | null; buyer: string | null; total: string | null; currency: string | null } | null, lang: string): string {
+  if (!s || !s.number) return '';
+  const date = s.issueDate && /^\d{4}-\d{2}-\d{2}$/.test(s.issueDate) ? new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${s.issueDate}T00:00:00Z`)) : (s.issueDate ?? '?');
+  return fmt(t.invoiceLine, { number: s.number, date, seller: s.seller ?? '?', buyer: s.buyer ?? '?', total: s.total ? amount(s.total, s.currency, lang) : '?' });
 }

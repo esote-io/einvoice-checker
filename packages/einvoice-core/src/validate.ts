@@ -2,6 +2,7 @@
  * The validation pipeline: file in, plain report out.
  * PDF → embedded XML + container checks; XML → profile → schema → business rules.
  */
+import { evidenceFor, invoiceSummary, type Evidence, type InvoiceSummary } from './evidence.js';
 import { detectProfile, detectSyntax, RULE_SETS, SCHEMAS, type Profile, type RuleSetId, type SchemaId } from './catalog.js';
 import { readPdf, findInvoiceFile, PdfReadError, type PdfFacts } from './pdf.js';
 import { prepare, runRuleSet, type PreparedRuleSet } from './schematron/runtime.js';
@@ -31,6 +32,8 @@ export interface Issue {
   line?: number;
   /** Rule set id the finding came from */
   ruleSet?: string;
+  /** For calculation rules: the stated and the expected amount. */
+  evidence?: Evidence;
 }
 
 export type Verdict = 'valid' | 'valid-with-warnings' | 'invalid' | 'no-invoice-data';
@@ -48,6 +51,8 @@ export interface Report {
   /** Rules that could not be evaluated (usually caused by schema errors) */
   skippedRules: string[];
   durationMs: number;
+  /** Number, date, parties and total of the invoice, when it could be read. */
+  summary: InvoiceSummary | null;
 }
 
 const FLAG_TO_SEVERITY: Record<string, Severity> = {
@@ -181,6 +186,7 @@ export async function validateFile(env: Env, fileName: string, bytes: Uint8Array
     checkedWith: [],
     skippedRules: [],
     durationMs: 0,
+    summary: null,
   };
   const finish = () => {
     const errors = report.issues.some((i) => i.severity === 'error');
@@ -279,6 +285,7 @@ export async function validateFile(env: Env, fileName: string, bytes: Uint8Array
       : elementText(doc, ['CustomizationID']);
   const profile = detectProfile(syntax, specId, fromPdf);
   report.profile = profile;
+  report.summary = invoiceSummary(syntax, doc);
   for (const n of profile.notes) report.issues.push({ source: 'file', id: n.replace('note.', 'NOTE-').toUpperCase(), severity: NOTE_SEVERITY[n] ?? 'info', message: n });
 
   if (facts) {
@@ -299,7 +306,12 @@ export async function validateFile(env: Env, fileName: string, bytes: Uint8Array
     report.checkedWith.push(`${RULE_SETS[rsId].label} (${RULE_SETS[rsId].version})`);
     const { findings, skipped } = runRuleSet(prepared, doc, { collectErrors: true });
     report.skippedRules.push(...skipped);
-    for (const f of dedupe(findings)) report.issues.push(toIssue(f));
+    for (const f of dedupe(findings)) {
+      const issue = toIssue(f);
+      const ev = evidenceFor(f.id, syntax, doc);
+      if (ev) issue.evidence = ev;
+      report.issues.push(issue);
+    }
   }
   return finish();
 }

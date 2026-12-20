@@ -2,7 +2,7 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from '@cantoo/pdf-lib';
 import { explain } from '@esote/einvoice-core/explain';
 import type { Lang, Report } from '@esote/einvoice-core/types';
-import { STRINGS, fmt } from './i18n';
+import { STRINGS, fmt, amount, invoiceLine } from './i18n';
 
 const INK = rgb(0.086, 0.094, 0.102);
 const MUTED = rgb(0.353, 0.373, 0.4);
@@ -60,7 +60,7 @@ function wrap(text: string, font: PDFFont, size: number, width: number): string[
 export async function buildReportPdf(r: Report, lang: Lang): Promise<Uint8Array> {
   const t = STRINGS[lang];
   const doc = await PDFDocument.create();
-  doc.setTitle(`E-invoice check: ${r.fileName}`);
+  doc.setTitle(`${t.downloadReport.replace(/\s*\(PDF\)$/, '')}: ${r.fileName}`);
   doc.setProducer('ESOTE e-invoice checker');
   doc.setCreator('ESOTE');
   doc.setLanguage(lang);
@@ -94,7 +94,10 @@ export async function buildReportPdf(r: Report, lang: Lang): Promise<Uint8Array>
   const nWarn = r.issues.filter((i) => i.severity === 'warning').length;
   const tone = r.verdict === 'invalid' || r.verdict === 'no-invoice-data' ? RED : r.verdict === 'valid-with-warnings' ? AMBER : GREEN;
   text(fmt(t.verdict[r.verdict], { n: r.verdict === 'invalid' ? nErr : nWarn }), bold, 18, tone, 0, 6);
-  text(`${fmt(t.summaryFile, { file: r.fileName })}  ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`, regular, 10, MUTED);
+  const when = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date());
+  text(`${fmt(t.summaryFile, { file: r.fileName })}  ${fmt(t.checkedAt, { when })}`.replace(/[\u00a0\u202f]/g, ' '), regular, 10, MUTED);
+  const inv = invoiceLine(t, r.summary, lang);
+  if (inv) text(inv.replace(/[\u00a0\u202f]/g, ' '), regular, 10, INK);
   y -= 8;
   text(`${t.formatFound}: ${r.profile?.name ?? (r.fileType === 'pdf' ? t.plainPdf : '-')}`, regular, 10);
   text(`${t.rulesUsed}: ${r.checkedWith.join('; ') || '-'}`, regular, 10);
@@ -115,6 +118,11 @@ export async function buildReportPdf(r: Report, lang: Lang): Promise<Uint8Array>
       newPageIfNeeded(60);
       text(`${String(n++).padStart(2, '0')}  ${x.title}   [${x.code}]`, bold, 11, INK, 0, 4);
       if (x.plain && x.plain !== x.official) text(x.plain, regular, 10, INK, 22);
+      if (issue.evidence) {
+        const ev = issue.evidence;
+        const line = fmt(t.evidence, { found: amount(ev.found, ev.currency, lang), expected: amount(ev.expected, ev.currency, lang) });
+        text(line.replace(/[\u00a0\u202f]/g, ' '), bold, 10, INK, 22);
+      }
       text(`${t.howToFix} ${x.fix}`, regular, 10, INK, 22);
       if (x.official) text(`${t.officialRule}: ${x.official}`, regular, 8.5, MUTED, 22);
       if (issue.location) text(issue.location, mono, 7.5, MUTED, 22);
@@ -124,5 +132,12 @@ export async function buildReportPdf(r: Report, lang: Lang): Promise<Uint8Array>
   y -= 10;
   text(t.privacyFoot, regular, 8.5, MUTED);
   text(t.enNotice, regular, 8.5, MUTED);
+  text(t.backLink, regular, 8.5, MUTED);
+  // Page numbers, once the page count is known.
+  const pages = doc.getPages();
+  pages.forEach((p, k) => {
+    const label = fmt(t.pageOf, { n: k + 1, total: pages.length });
+    p.drawText(label, { x: p.getWidth() - M - regular.widthOfTextAtSize(label, 8), y: 24, size: 8, font: regular, color: MUTED });
+  });
   return doc.save();
 }

@@ -5,7 +5,7 @@ import '@fontsource/ibm-plex-mono/400.css';
 import './style.css';
 import { explain } from '@esote/einvoice-core/explain';
 import type { Issue, Lang, Report } from '@esote/einvoice-core/types';
-import { STRINGS, LANGS, pickLang, fmt } from './i18n';
+import { STRINGS, LANGS, pickLang, fmt, amount, invoiceLine } from './i18n';
 const buildReportPdf = async (r: Report, l: Lang) => (await import('./report-pdf')).buildReportPdf(r, l);
 
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -176,6 +176,7 @@ function issueItem(issue: Issue, n: number): HTMLLIElement {
       { class: 'issue-body' },
       h('div', { class: 'issue-head' }, h('h3', { class: 'issue-title' }, x.title), h('span', { class: 'mono small muted' }, x.code)),
       x.plain && x.plain !== x.official ? h('p', { class: 'issue-plain' }, x.plain) : null,
+      issue.evidence ? h('p', { class: 'issue-evidence' }, fmt(t.evidence, { found: amount(issue.evidence.found, issue.evidence.currency, lang), expected: amount(issue.evidence.expected, issue.evidence.currency, lang) })) : null,
       h('p', { class: 'issue-fix' }, h('strong', {}, `${t.howToFix} `), x.fix),
       x.official || issue.location ? details : null,
     ),
@@ -209,7 +210,7 @@ function renderReport(r: Report): void {
   const h1 = $('#result-h1');
   h1.textContent = fmt(t.verdict[r.verdict], { n: r.verdict === 'invalid' ? nErr : warnings.length });
   $('#result').dataset.verdict = r.verdict;
-  $('#result-lead').textContent = `${fmt(t.summaryFile, { file: r.fileName })} ${t.summaryLocal}`;
+  $('#result-lead').textContent = [fmt(t.summaryFile, { file: r.fileName }), invoiceLine(t, r.summary, lang), t.summaryLocal].filter(Boolean).join(' ');
 
   const format = r.profile?.name ?? (r.fileType === 'pdf' ? t.plainPdf : '—');
   const against = r.profile ? r.checkedWith.join(' · ') : '—';
