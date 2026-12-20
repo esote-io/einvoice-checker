@@ -1,0 +1,115 @@
+diff --git a/src/expressions/functions/builtInFunctions_sequences.ts b/src/expressions/functions/builtInFunctions_sequences.ts
+index 96ff37a..43daf3f 100644
+--- a/src/expressions/functions/builtInFunctions_sequences.ts
++++ b/src/expressions/functions/builtInFunctions_sequences.ts
+@@ -16,6 +16,7 @@ import { performFunctionConversion } from './argumentHelper';
+ import { BuiltinDeclarationType } from './builtInFunctions';
+ import sequenceDeepEqual, { anyAtomicTypeDeepEqual } from './builtInFunctions_sequences_deepEqual';
+ import convertItemsToCommonType from './convertItemsToCommonType';
++import { decimalAdd } from '../dataTypes/decimalArithmetic';
+ import FunctionDefinitionType from './FunctionDefinitionType';
+ 
+ function subSequence(sequence: ISequence, start: number, length: number) {
+@@ -427,8 +428,9 @@ const fnSum: FunctionDefinitionType = (
+ 		throw new Error('FORG0006: items passed to fn:sum are not all numeric.');
+ 	}
+ 
++	const allDecimal = items.every((item) => isSubtypeOf(item.type, ValueType.XSDECIMAL));
+ 	const resultValue = items.reduce((sum, item) => {
+-		return sum + item.value;
++		return allDecimal ? decimalAdd(sum, item.value as number) : sum + item.value;
+ 	}, 0);
+ 
+ 	if (
+diff --git a/src/expressions/operators/arithmetic/BinaryOperator.ts b/src/expressions/operators/arithmetic/BinaryOperator.ts
+index 9d1aa1a..e3f6d9f 100644
+--- a/src/expressions/operators/arithmetic/BinaryOperator.ts
++++ b/src/expressions/operators/arithmetic/BinaryOperator.ts
+@@ -10,6 +10,14 @@ import { SequenceType } from '../../dataTypes/Value';
+ import DynamicContext from '../../DynamicContext';
+ import Expression from '../../Expression';
+ import { hash, operationMap, returnTypeMap } from './BinaryEvaluationFunctionMap';
++import { decimalAdd, decimalDivide, decimalMultiply, decimalSubtract } from '../../dataTypes/decimalArithmetic';
++
++const DECIMAL_OPS: { [op: string]: (a: number, b: number) => number } = {
++	addOp: decimalAdd,
++	subtractOp: decimalSubtract,
++	multiplyOp: decimalMultiply,
++	divOp: decimalDivide,
++};
+ 
+ /**
+  * Lambda helper function to the binary operator
+@@ -87,9 +95,16 @@ export function generateBinaryOperatorFunction(
+ 		if (!retType) retType = determineReturnType(typeA, typeB);
+ 		if (operator === 'divOp' && retType === ValueType.XSINTEGER) retType = ValueType.XSDECIMAL;
+ 		if (operator === 'idivOp') return iDivOpChecksFunction(applyCastFunctions, fun)[0];
++		const decimalOp =
++			isSubtypeOf(retType, ValueType.XSDECIMAL) && DECIMAL_OPS[operator]
++				? DECIMAL_OPS[operator]
++				: null;
+ 		return (a, b) => {
+ 			const { castA, castB } = applyCastFunctions(a, b);
+-			return createAtomicValue(fun(castA.value, castB.value), retType);
++			const value = decimalOp
++				? decimalOp(castA.value as number, castB.value as number)
++				: fun(castA.value, castB.value);
++			return createAtomicValue(value, retType);
+ 		};
+ 	}
+ 
+diff --git a/src/expressions/dataTypes/decimalArithmetic.ts b/src/expressions/dataTypes/decimalArithmetic.ts
+new file mode 100644
+index 0000000..8394a8f
+--- /dev/null
++++ b/src/expressions/dataTypes/decimalArithmetic.ts
+@@ -0,0 +1,49 @@
++/**
++ * ESOTE patch: exact-as-possible xs:decimal arithmetic.
++ *
++ * fontoxpath stores xs:decimal values as JavaScript doubles, so 0.1 + 0.2 != 0.3.
++ * Invoice validation rules compare sums of amounts for equality, so we re-round
++ * every decimal result to the number of fraction digits the exact decimal
++ * result would have. The result is then the double nearest to the exact value,
++ * which compares equal to a literal or parsed decimal with the same digits.
++ */
++const MAX_SCALE = 20;
++
++export function decimalScale(x: number): number {
++	if (!isFinite(x) || Number.isInteger(x)) return 0;
++	const s = String(x);
++	const e = s.indexOf('e');
++	if (e !== -1) {
++		const mantissa = s.slice(0, e);
++		const exp = Number(s.slice(e + 1));
++		const dot = mantissa.indexOf('.');
++		const frac = dot === -1 ? 0 : mantissa.length - dot - 1;
++		return Math.max(0, Math.min(MAX_SCALE, frac - exp));
++	}
++	const dot = s.indexOf('.');
++	return dot === -1 ? 0 : Math.min(MAX_SCALE, s.length - dot - 1);
++}
++
++function fix(x: number, scale: number): number {
++	if (!isFinite(x)) return x;
++	return Number(x.toFixed(Math.min(MAX_SCALE, scale)));
++}
++
++export function decimalAdd(a: number, b: number): number {
++	return fix(a + b, Math.max(decimalScale(a), decimalScale(b)));
++}
++
++export function decimalSubtract(a: number, b: number): number {
++	return fix(a - b, Math.max(decimalScale(a), decimalScale(b)));
++}
++
++export function decimalMultiply(a: number, b: number): number {
++	return fix(a * b, decimalScale(a) + decimalScale(b));
++}
++
++/** Division keeps 18 significant digits, like Saxon's default decimal precision. */
++export function decimalDivide(a: number, b: number): number {
++	const q = a / b;
++	if (!isFinite(q) || q === 0) return q;
++	return Number(q.toPrecision(15));
++}

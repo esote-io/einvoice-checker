@@ -1,0 +1,82 @@
+/**
+ * Plain names of EN 16931 business terms (BT) and groups (BG) in English,
+ * German and French. German follows the XRechnung/ZUGFeRD wording, French the
+ * Factur-X / AFNOR wording. Terms not listed fall back to the official English name.
+ * NOTE: German and French need a native-speaker review before launch (release gate 6).
+ */
+export type Lang = 'en' | 'de' | 'fr';
+
+type T = Record<Lang, string>;
+
+export const TERMS: Record<string, T> = {
+  'BT-1': { en: 'invoice number', de: 'Rechnungsnummer', fr: 'numéro de facture' },
+  'BT-2': { en: 'invoice date', de: 'Rechnungsdatum', fr: 'date de facture' },
+  'BT-3': { en: 'invoice type code', de: 'Rechnungsart (Code)', fr: 'code de type de facture' },
+  'BT-5': { en: 'invoice currency', de: 'Rechnungswährung', fr: 'devise de la facture' },
+  'BT-6': { en: 'VAT accounting currency', de: 'Umsatzsteuer-Buchungswährung', fr: 'devise de comptabilisation de la TVA' },
+  'BT-7': { en: 'VAT point date', de: 'Steuerdatum', fr: 'date d’exigibilité de la TVA' },
+  'BT-9': { en: 'payment due date', de: 'Fälligkeitsdatum', fr: 'date d’échéance' },
+  'BT-10': { en: 'buyer reference (Leitweg-ID in Germany)', de: 'Käuferreferenz (Leitweg-ID)', fr: 'référence acheteur' },
+  'BT-13': { en: 'purchase order reference', de: 'Bestellnummer', fr: 'référence de bon de commande' },
+  'BT-20': { en: 'payment terms', de: 'Zahlungsbedingungen', fr: 'conditions de paiement' },
+  'BT-24': { en: 'specification identifier (which e-invoice standard the file follows)', de: 'Spezifikationskennung (welchem Standard die Datei folgt)', fr: 'identifiant de spécification (norme suivie par le fichier)' },
+  'BT-27': { en: 'seller name', de: 'Name des Verkäufers', fr: 'nom du vendeur' },
+  'BT-29': { en: 'seller identifier', de: 'Kennung des Verkäufers', fr: 'identifiant du vendeur' },
+  'BT-30': { en: 'seller company registration number', de: 'Registernummer des Verkäufers', fr: 'numéro d’immatriculation du vendeur (SIREN)' },
+  'BT-31': { en: 'seller VAT number', de: 'Umsatzsteuer-ID des Verkäufers', fr: 'numéro de TVA du vendeur' },
+  'BT-32': { en: 'seller tax number', de: 'Steuernummer des Verkäufers', fr: 'numéro fiscal du vendeur' },
+  'BT-34': { en: 'seller electronic address', de: 'elektronische Adresse des Verkäufers', fr: 'adresse électronique du vendeur' },
+  'BT-35': { en: 'seller address line', de: 'Adresszeile des Verkäufers', fr: 'ligne d’adresse du vendeur' },
+  'BT-37': { en: 'seller city', de: 'Ort des Verkäufers', fr: 'ville du vendeur' },
+  'BT-38': { en: 'seller postcode', de: 'Postleitzahl des Verkäufers', fr: 'code postal du vendeur' },
+  'BT-40': { en: 'seller country code', de: 'Ländercode des Verkäufers', fr: 'code pays du vendeur' },
+  'BT-41': { en: 'seller contact person', de: 'Kontaktperson des Verkäufers', fr: 'contact du vendeur' },
+  'BT-42': { en: 'seller contact phone', de: 'Telefonnummer des Verkäufers', fr: 'téléphone du contact vendeur' },
+  'BT-43': { en: 'seller contact email', de: 'E-Mail-Adresse des Verkäufers', fr: 'e-mail du contact vendeur' },
+  'BT-44': { en: 'buyer name', de: 'Name des Käufers', fr: 'nom de l’acheteur' },
+  'BT-46': { en: 'buyer identifier', de: 'Kennung des Käufers', fr: 'identifiant de l’acheteur' },
+  'BT-47': { en: 'buyer company registration number', de: 'Registernummer des Käufers', fr: 'numéro d’immatriculation de l’acheteur (SIREN)' },
+  'BT-48': { en: 'buyer VAT number', de: 'Umsatzsteuer-ID des Käufers', fr: 'numéro de TVA de l’acheteur' },
+  'BT-49': { en: 'buyer electronic address', de: 'elektronische Adresse des Käufers', fr: 'adresse électronique de l’acheteur' },
+  'BT-52': { en: 'buyer city', de: 'Ort des Käufers', fr: 'ville de l’acheteur' },
+  'BT-53': { en: 'buyer postcode', de: 'Postleitzahl des Käufers', fr: 'code postal de l’acheteur' },
+  'BT-55': { en: 'buyer country code', de: 'Ländercode des Käufers', fr: 'code pays de l’acheteur' },
+  'BT-81': { en: 'payment means code', de: 'Code für die Zahlungsart', fr: 'code du moyen de paiement' },
+  'BT-84': { en: 'bank account number (IBAN)', de: 'Kontonummer (IBAN)', fr: 'numéro de compte (IBAN)' },
+  'BT-92': { en: 'document allowance amount', de: 'Betrag des Nachlasses auf Dokumentebene', fr: 'montant de la remise au niveau document' },
+  'BT-99': { en: 'document charge amount', de: 'Betrag der Abgabe auf Dokumentebene', fr: 'montant des frais au niveau document' },
+  'BT-106': { en: 'sum of line net amounts', de: 'Summe der Nettobeträge aller Positionen', fr: 'somme des montants nets des lignes' },
+  'BT-107': { en: 'sum of document allowances', de: 'Summe der Nachlässe auf Dokumentebene', fr: 'somme des remises au niveau document' },
+  'BT-108': { en: 'sum of document charges', de: 'Summe der Abgaben auf Dokumentebene', fr: 'somme des frais au niveau document' },
+  'BT-109': { en: 'total without VAT', de: 'Gesamtbetrag ohne Umsatzsteuer', fr: 'total hors TVA' },
+  'BT-110': { en: 'total VAT', de: 'Gesamtbetrag der Umsatzsteuer', fr: 'montant total de la TVA' },
+  'BT-112': { en: 'total with VAT', de: 'Gesamtbetrag mit Umsatzsteuer', fr: 'total TTC' },
+  'BT-113': { en: 'amount already paid', de: 'bereits gezahlter Betrag', fr: 'montant déjà payé' },
+  'BT-114': { en: 'rounding amount', de: 'Rundungsbetrag', fr: 'montant d’arrondi' },
+  'BT-115': { en: 'amount due', de: 'fälliger Zahlungsbetrag', fr: 'montant à payer' },
+  'BT-116': { en: 'VAT category taxable amount', de: 'steuerpflichtiger Betrag der Kategorie', fr: 'base imposable de la catégorie de TVA' },
+  'BT-117': { en: 'VAT category tax amount', de: 'Steuerbetrag der Kategorie', fr: 'montant de TVA de la catégorie' },
+  'BT-118': { en: 'VAT category code', de: 'Umsatzsteuerkategorie (Code)', fr: 'code de catégorie de TVA' },
+  'BT-119': { en: 'VAT rate', de: 'Umsatzsteuersatz', fr: 'taux de TVA' },
+  'BT-120': { en: 'VAT exemption reason', de: 'Grund der Steuerbefreiung', fr: 'motif d’exonération de TVA' },
+  'BT-121': { en: 'VAT exemption reason code', de: 'Code für den Grund der Steuerbefreiung', fr: 'code du motif d’exonération' },
+  'BT-126': { en: 'line number', de: 'Positionsnummer', fr: 'numéro de ligne' },
+  'BT-129': { en: 'invoiced quantity', de: 'Menge', fr: 'quantité facturée' },
+  'BT-130': { en: 'unit of measure', de: 'Mengeneinheit', fr: 'unité de mesure' },
+  'BT-131': { en: 'line net amount', de: 'Nettobetrag der Position', fr: 'montant net de la ligne' },
+  'BT-146': { en: 'item net price', de: 'Nettopreis', fr: 'prix net unitaire' },
+  'BT-151': { en: 'line VAT category', de: 'Umsatzsteuerkategorie der Position', fr: 'catégorie de TVA de la ligne' },
+  'BT-152': { en: 'line VAT rate', de: 'Umsatzsteuersatz der Position', fr: 'taux de TVA de la ligne' },
+  'BT-153': { en: 'item name', de: 'Artikelname', fr: 'nom de l’article' },
+  'BG-5': { en: 'seller address', de: 'Anschrift des Verkäufers', fr: 'adresse du vendeur' },
+  'BG-6': { en: 'seller contact details', de: 'Kontaktdaten des Verkäufers', fr: 'coordonnées du vendeur' },
+  'BG-8': { en: 'buyer address', de: 'Anschrift des Käufers', fr: 'adresse de l’acheteur' },
+  'BG-16': { en: 'payment instructions', de: 'Zahlungsanweisungen', fr: 'instructions de paiement' },
+  'BG-17': { en: 'bank transfer details', de: 'Überweisungsdaten', fr: 'informations de virement' },
+  'BG-23': { en: 'VAT breakdown', de: 'Aufschlüsselung der Umsatzsteuer', fr: 'ventilation de la TVA' },
+  'BG-25': { en: 'invoice line', de: 'Rechnungsposition', fr: 'ligne de facture' },
+};
+
+export function termName(id: string, lang: Lang, fallback?: string): string {
+  return TERMS[id]?.[lang] ?? fallback ?? id;
+}

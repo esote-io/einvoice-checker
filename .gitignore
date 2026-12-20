@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+.env*
+packages/einvoice-core/rules/
+apps/checker/public/rules/
+test-results/
+*.png

@@ -1,0 +1,2 @@
+CII_business_example_01.xml is from the CEN/TC 434 validation artefacts
+(https://github.com/ConnectingEurope/eInvoicing-EN16931), licensed under EUPL-1.2.

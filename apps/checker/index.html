@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free e-invoice checker: XRechnung, ZUGFeRD, Factur-X | ESOTE</title>
+<meta name="description" content="Check XRechnung, ZUGFeRD and Factur-X e-invoices against the official EN 16931 rules for free. Runs in your browser; your file never leaves your computer.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.esote.io; object-src 'none'; base-uri 'self'; form-action 'self' https://api.esote.io">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://checker.esote.io/">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="logo" href="https://esote.io/" aria-label="ESOTE home">ESOT<span class="macron-e">E</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="https://esote.io/#tools" data-t="nav.tools">Tools</a>
+      <a href="https://esote.io/pricing" data-t="nav.pricing">Pricing</a>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="de" aria-pressed="false">DE</button>
+        <button type="button" data-lang="fr" aria-pressed="false">FR</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div id="live" class="visually-hidden" aria-live="polite"></div>
+
+  <section id="start" class="wrap section">
+    <p class="eyebrow mono" data-t="eyebrow">TOOL 01 / E-INVOICE CHECKER · FREE</p>
+    <h1 data-t="h1">Check an e-invoice before you send it.</h1>
+    <p class="lead" data-t="lead"></p>
+    <div id="dropzone" class="dropzone">
+      <p class="drop-title" data-t="dropTitle">Drop an invoice here</p>
+      <p class="muted" data-t="dropOr">or</p>
+      <input id="file" type="file" accept=".pdf,.xml,application/pdf,application/xml,text/xml" class="visually-hidden" tabindex="-1" aria-hidden="true">
+      <button id="choose-btn" type="button" class="btn-primary" data-t="choose">Choose a file</button>
+      <p class="muted small" data-t="dropHint"></p>
+    </div>
+    <p id="start-error" class="error" role="alert"></p>
+    <div class="samples">
+      <button type="button" class="btn-secondary" data-sample="esote-sample-valid.xml" data-t="sampleValid">Try a correct sample</button>
+      <button type="button" class="btn-secondary" data-sample="esote-sample-mistakes.xml" data-t="sampleBroken">Try a sample with mistakes</button>
+    </div>
+  </section>
+
+  <section id="busy" class="wrap section" hidden>
+    <div class="busy">
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="busy-text" class="busy-text"></p>
+      <p id="busy-sub" class="muted small"></p>
+    </div>
+  </section>
+
+  <section id="result" class="wrap section" hidden>
+    <p class="eyebrow mono" data-t="eyebrow">TOOL 01 / E-INVOICE CHECKER · FREE</p>
+    <h1 id="result-h1" tabindex="-1"></h1>
+    <p id="result-lead" class="lead"></p>
+    <div class="result-grid">
+      <div class="result-main">
+        <div id="facts" class="facts"></div>
+        <div id="issues"></div>
+        <div class="actions">
+          <button id="again" type="button" class="btn-secondary" data-t="checkAnother">Check another invoice</button>
+          <button id="download" type="button" class="btn-secondary" data-t="downloadReport">Download this report (PDF)</button>
+        </div>
+      </div>
+      <aside class="result-side">
+        <form id="email-form" class="card">
+          <h2 data-t="emailTitle">Email me this report</h2>
+          <p class="small" data-t="emailText"></p>
+          <label for="report-email" data-t="emailLabel">Email address</label>
+          <input id="report-email" name="email" type="email" required autocomplete="email" placeholder="you@business.com">
+          <label class="check"><input type="checkbox" name="optIn"> <span data-t="emailOptIn"></span></label>
+          <button type="submit" class="btn-primary" data-t="emailSend">Send the report</button>
+          <p id="email-status" class="small" role="status"></p>
+        </form>
+        <div class="card dark">
+          <span class="mono small accent-light" data-t="upsellEyebrow"></span>
+          <h2 data-t="upsellTitle"></h2>
+          <p class="small" data-t="upsellText"></p>
+          <a class="btn-primary" href="https://esote.io/tools/e-invoice" data-t="upsellCta">See the converter</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <span data-t="privacyFoot"></span>
+    <span>ESOTE · <a href="https://github.com/esote/einvoice-checker" data-t="codeLink">Read the checker's code on GitHub</a></span>
+  </div>
+  <div class="wrap footer-row small" data-t="enNotice"></div>
+</footer>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

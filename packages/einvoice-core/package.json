@@ -1,0 +1,36 @@
+{
+  "name": "@esote/einvoice-core",
+  "version": "0.1.0",
+  "description": "EU e-invoice validation (EN 16931, XRechnung, Factur-X/ZUGFeRD) that runs in the browser",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p .",
+    "build:rules": "tsx scripts/build-rules.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@cantoo/pdf-lib": "^2.11.1",
+    "libxml2-wasm": "^0.7.2",
+    "prsc": "^4.0.0",
+    "xspattern": "^3.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "slimdom": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/node-env.ts",
+    "./rules/*": "./rules/*",
+    "./explain": "./src/explain/explain.ts",
+    "./types": "./src/types-only.ts"
+  }
+}
