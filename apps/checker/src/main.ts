@@ -16,24 +16,53 @@ let lang: Lang = pickLang();
 let t = STRINGS[lang];
 let lastReport: Report | null = null;
 
-const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+/** A check that runs longer than this is stopped; normal invoices take a few seconds. */
+const CHECK_TIMEOUT_MS = 60_000;
+
+class CheckStopped extends Error {
+  constructor(public readonly reason: 'timeout' | 'cancel' | 'crash') {
+    super(reason);
+  }
+}
+
+let worker: Worker;
 let nextId = 1;
 const pending = new Map<number, { resolve: (r: Report) => void; reject: (e: Error) => void }>();
-worker.onmessage = (e: MessageEvent<{ id: number; report?: Report; error?: string }>) => {
-  const p = pending.get(e.data.id);
-  if (!p) return;
-  pending.delete(e.data.id);
-  if (e.data.report) p.resolve(e.data.report);
-  else p.reject(new Error(e.data.error ?? 'unknown error'));
-};
+
+function startWorker(): void {
+  worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+  worker.onmessage = (e: MessageEvent<{ id: number; report?: Report; error?: string }>) => {
+    const p = pending.get(e.data.id);
+    if (!p) return;
+    pending.delete(e.data.id);
+    if (e.data.report) p.resolve(e.data.report);
+    else p.reject(new Error(e.data.error ?? 'unknown error'));
+  };
+  // Out of memory, a wasm abort or a failed chunk load: fail every open check and start fresh.
+  worker.onerror = (e) => {
+    e.preventDefault();
+    stopWorker('crash');
+  };
+  worker.onmessageerror = () => stopWorker('crash');
+}
+
+/** Kills the worker (the only way to stop a running check) and rejects what was waiting. */
+function stopWorker(reason: CheckStopped['reason']): void {
+  worker.terminate();
+  for (const p of pending.values()) p.reject(new CheckStopped(reason));
+  pending.clear();
+  startWorker();
+}
 
 function runCheck(name: string, bytes: ArrayBuffer): Promise<Report> {
   const id = nextId++;
-  return new Promise((resolve, reject) => {
+  return new Promise<Report>((resolve, reject) => {
     pending.set(id, { resolve, reject });
     worker.postMessage({ id, name, bytes, rulesBase: new URL('rules/', document.baseURI).href }, [bytes]);
   });
 }
+
+startWorker();
 
 // ---------- tiny DOM helper: text is always set with textContent ----------
 type Child = Node | string | null | undefined | false;
@@ -56,6 +85,15 @@ function applyStaticText(): void {
     for (const p of path) v = (v as Record<string, unknown>)[p];
     if (typeof v === 'string') el.textContent = v;
   }
+  const lookup = (key: string) => (t as unknown as Record<string, unknown>)[key];
+  for (const el of document.querySelectorAll<HTMLElement>('[data-t-aria]')) {
+    const v = lookup(el.dataset.tAria!);
+    if (typeof v === 'string') el.setAttribute('aria-label', v);
+  }
+  for (const el of document.querySelectorAll<HTMLInputElement>('[data-t-ph]')) {
+    const v = lookup(el.dataset.tPh!);
+    if (typeof v === 'string') el.placeholder = v;
+  }
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-lang]')) b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
 }
 
@@ -74,32 +112,46 @@ function show(state: 'start' | 'busy' | 'result'): void {
   $('#result').hidden = state !== 'result';
 }
 
-function announce(msg: string): void {
-  $('#live').textContent = msg;
+
+/** Files that aren't invoices at all are shown as a short error on the start screen. */
+const START_SCREEN_ERRORS = new Set(['FILE-EMPTY', 'FILE-TYPE']);
+
+function startError(msg: string): void {
+  show('start');
+  $('#start-error').textContent = msg;
+  $<HTMLButtonElement>('#choose-btn').focus();
 }
 
 async function handleFile(name: string, bytes: ArrayBuffer): Promise<void> {
   $('#start-error').textContent = '';
-  if (bytes.byteLength > MAX_BYTES) {
-    $('#start-error').textContent = t.tooBig;
-    return;
-  }
+  if (bytes.byteLength > MAX_BYTES) return startError(t.tooBig);
   show('busy');
   $('#busy-text').textContent = fmt(t.checking, { file: name });
-  announce(fmt(t.checking, { file: name }));
+  $('#busy-text').focus();
   const slow = setTimeout(() => ($('#busy-sub').textContent = t.loadingRules), 600);
+  const timeout = setTimeout(() => stopWorker('timeout'), CHECK_TIMEOUT_MS);
   try {
     const report = await runCheck(name, bytes);
+    const first = report.issues[0];
+    if (report.verdict === 'no-invoice-data' && report.issues.length === 1 && first && START_SCREEN_ERRORS.has(first.id)) {
+      const x = explain(first, lang);
+      return startError(`${x.title}. ${x.plain} ${x.fix}`);
+    }
     lastReport = report;
     renderReport(report);
     show('result');
     $<HTMLHeadingElement>('#result-h1').focus();
   } catch (e) {
+    if (e instanceof CheckStopped && e.reason === 'cancel') {
+      show('start');
+      $<HTMLButtonElement>('#choose-btn').focus();
+      return;
+    }
     console.error(e);
-    show('start');
-    $('#start-error').textContent = t.crashed;
+    startError(e instanceof CheckStopped && e.reason === 'timeout' ? t.timedOut : t.crashed);
   } finally {
     clearTimeout(slow);
+    clearTimeout(timeout);
     $('#busy-sub').textContent = '';
   }
 }
@@ -112,7 +164,8 @@ function severityCount(r: Report, s: Issue['severity']): number {
 function issueItem(issue: Issue, n: number): HTMLLIElement {
   const x = explain(issue, lang);
   const details = h('details', { class: 'official' }, h('summary', {}, t.officialRule));
-  if (x.official) details.append(h('p', {}, x.official));
+  // Official rule texts stay in their source language: German for XRechnung (BR-DE), English otherwise.
+  if (x.official) details.append(h('p', { lang: issue.ruleSet?.startsWith('xr-') || issue.id.startsWith('BR-DE') ? 'de' : 'en' }, x.official));
   if (issue.location) details.append(h('p', { class: 'mono small' }, `${t.where}: `, h('code', {}, issue.location)));
   return h(
     'li',
@@ -181,9 +234,9 @@ function renderReport(r: Report): void {
     n += group.length;
   }
   if (r.skippedRules.length) list.append(h('p', { class: 'note' }, fmt(t.skipped, { n: r.skippedRules.length })));
-  if (r.fileType === 'pdf' && r.verdict !== 'no-invoice-data') list.append(h('p', { class: 'note' }, t.pdfaNote));
+  $('#upsell').hidden = r.verdict === 'no-invoice-data' && r.fileType !== 'pdf';
+  if (r.fileType === 'pdf' && r.verdict !== 'no-invoice-data' && !r.issues.some((i) => i.id.startsWith('FILE-PDF-'))) list.append(h('p', { class: 'note' }, t.pdfaNote));
 
-  announce(h1.textContent ?? '');
 }
 
 function fact(label: string, value: string, title?: string, tone?: string): HTMLElement {
@@ -192,7 +245,15 @@ function fact(label: string, value: string, title?: string, tone?: string): HTML
 
 // ---------- wiring ----------
 function readAndCheck(file: File): void {
-  file.arrayBuffer().then((buf) => handleFile(file.name, buf));
+  $('#start-error').textContent = '';
+  if (file.size > MAX_BYTES) return startError(t.tooBig);
+  file
+    .arrayBuffer()
+    .then((buf) => handleFile(file.name, buf))
+    .catch((e) => {
+      console.error(e);
+      startError(t.crashed);
+    });
 }
 
 function setup(): void {
@@ -225,8 +286,14 @@ function setup(): void {
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-sample]')) {
     b.addEventListener('click', async () => {
       const name = b.dataset.sample!;
-      const res = await fetch(new URL(`samples/${name}`, document.baseURI));
-      handleFile(name, await res.arrayBuffer());
+      try {
+        const res = await fetch(new URL(`samples/${name}`, document.baseURI));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        await handleFile(name, await res.arrayBuffer());
+      } catch (e) {
+        console.error(e);
+        startError(t.sampleFailed);
+      }
     });
   }
 
@@ -236,6 +303,7 @@ function setup(): void {
     $<HTMLButtonElement>('#choose-btn').focus();
   });
   $('#choose-btn').addEventListener('click', () => input.click());
+  $('#cancel').addEventListener('click', () => stopWorker('cancel'));
 
   $('#download').addEventListener('click', async () => {
     if (!lastReport) return;

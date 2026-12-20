@@ -62,7 +62,7 @@ function fx(file: string, name: string): RuleSetInfo {
     id: `fx-${file.toLowerCase().replace('-', '')}`,
     source: `facturx-1.10.0/schematron/FACTUR-X_${file}.sch`,
     label: `Factur-X / ZUGFeRD ${name} rules`,
-    version: 'Factur-X 1.10.0 / ZUGFeRD 2.5',
+    version: 'Factur-X 1.10.0 / ZUGFeRD 2.6',
     licence: 'Apache-2.0',
   };
 }
@@ -138,6 +138,19 @@ const FX: Record<string, { kind: ProfileKind; name: string; key: 'minimum' | 'ba
 };
 
 const XR_PREFIX = 'urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_';
+/** XRechnung extension (e.g. for invoice lines with sub-lines). */
+const XR_EXT_PREFIX = 'urn:cen.eu:en16931:2017#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_';
+
+/** Compares dotted version numbers numerically ("10.0" is newer than "3.0"). */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    if (d) return Math.sign(d);
+  }
+  return 0;
+}
 /** XRechnung 1.x and 2.x used this prefix; public bodies no longer accept them. */
 const XR_OLD_PREFIX = 'urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_';
 /** Early Factur-X 1.0 drafts wrote the identifier with colons, e.g. urn:cen.eu:en16931:2017:compliant:factur-x.eu:1p0:basic. */
@@ -172,10 +185,12 @@ export function detectProfile(syntax: Syntax, specificationId: string, fromPdf: 
     }
   }
 
-  if (id.startsWith(XR_PREFIX)) {
-    const rest = id.slice(XR_PREFIX.length);
+  const xrPrefix = [XR_PREFIX, XR_EXT_PREFIX].find((p) => id.startsWith(p));
+  if (xrPrefix) {
+    const rest = id.slice(xrPrefix.length);
     const version = /^(\d+\.\d+)/.exec(rest)?.[1] ?? '';
-    if (version && version !== '3.0') notes.push(version < '3.0' ? 'note.xrechnungOutdated' : 'note.xrechnungNewer');
+    const cmp = version ? compareVersions(version, '3.0') : 0;
+    if (cmp !== 0) notes.push(cmp < 0 ? 'note.xrechnungOutdated' : 'note.xrechnungNewer');
     if (fromPdf && !ubl) notes.push('note.xrechnungInPdf');
     return {
       kind: 'xrechnung',

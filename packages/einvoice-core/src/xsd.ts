@@ -75,7 +75,8 @@ export function validateAgainstSchema(xml: string, bundle: SchemaBundle): Schema
     return [];
   } catch (e) {
     if (e instanceof XmlValidateError) return e.details.map((d) => ({ line: d.line, message: d.message.trim() }));
-    throw e;
+    // Any other libxml2 failure: report it as a schema problem instead of crashing the check.
+    return [{ line: 0, message: `The schema check could not complete: ${(e as Error)?.message ?? String(e)}` }];
   } finally {
     doc.dispose();
   }

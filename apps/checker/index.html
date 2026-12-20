@@ -11,14 +11,14 @@
 <link rel="canonical" href="https://checker.esote.io/">
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main" data-t="skip">Skip to content</a>
 <header class="site-header">
   <div class="wrap header-row">
-    <a class="logo" href="https://esote.io/" aria-label="ESOTE home">ESOT<span class="macron-e">E</span></a>
-    <nav class="nav" aria-label="Main">
+    <a class="logo" href="https://esote.io/" aria-label="ESOTE home" data-t-aria="home">ESOT<span class="macron-e">E</span></a>
+    <nav class="nav" aria-label="Main" data-t-aria="mainNav">
       <a href="https://esote.io/#tools" data-t="nav.tools">Tools</a>
       <a href="https://esote.io/pricing" data-t="nav.pricing">Pricing</a>
-      <div class="lang" role="group" aria-label="Language">
+      <div class="lang" role="group" aria-label="Language" data-t-aria="language">
         <button type="button" data-lang="en" aria-pressed="true">EN</button>
         <button type="button" data-lang="de" aria-pressed="false">DE</button>
         <button type="button" data-lang="fr" aria-pressed="false">FR</button>
@@ -51,8 +51,9 @@
   <section id="busy" class="wrap section" hidden>
     <div class="busy">
       <div class="spinner" aria-hidden="true"></div>
-      <p id="busy-text" class="busy-text"></p>
+      <p id="busy-text" class="busy-text" tabindex="-1"></p>
       <p id="busy-sub" class="muted small"></p>
+      <button id="cancel" type="button" class="btn-secondary" data-t="cancel">Cancel</button>
     </div>
   </section>
 
@@ -74,12 +75,12 @@
           <h2 data-t="emailTitle">Email me this report</h2>
           <p class="small" data-t="emailText"></p>
           <label for="report-email" data-t="emailLabel">Email address</label>
-          <input id="report-email" name="email" type="email" required autocomplete="email" placeholder="you@business.com">
+          <input id="report-email" name="email" type="email" required autocomplete="email" placeholder="name@company.com" data-t-ph="emailPlaceholder">
           <label class="check"><input type="checkbox" name="optIn"> <span data-t="emailOptIn"></span></label>
           <button type="submit" class="btn-primary" data-t="emailSend">Send the report</button>
           <p id="email-status" class="small" role="status"></p>
         </form>
-        <div class="card dark">
+        <div id="upsell" class="card dark">
           <span class="mono small accent-light" data-t="upsellEyebrow"></span>
           <h2 data-t="upsellTitle"></h2>
           <p class="small" data-t="upsellText"></p>
@@ -95,7 +96,7 @@
     <span data-t="privacyFoot"></span>
     <span>ESOTE · <a href="https://github.com/esote/einvoice-checker" data-t="codeLink">Read the checker's code on GitHub</a></span>
   </div>
-  <div class="wrap footer-row small" data-t="enNotice"></div>
+  <div class="wrap footer-row small"><span data-t="enNotice"></span> <a href="licenses/THIRD-PARTY-NOTICES.md" data-t="licencesLink">Licences</a></div>
 </footer>
 <script type="module" src="/src/main.ts"></script>
 </body>

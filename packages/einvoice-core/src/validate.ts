@@ -110,11 +110,36 @@ function attachmentIssues(facts: PdfFacts, att: { name: string; relationship: st
   const out: Issue[] = [];
   const add = (id: string, severity: Severity, message: string) => out.push({ source: 'pdf', id, severity, message });
   const expected = profile?.kind === 'xrechnung' ? ['xrechnung.xml', 'factur-x.xml'] : ['factur-x.xml', 'zugferd-invoice.xml'];
-  if (!expected.includes(att.name)) add('PDF-ATTACHMENT-NAME', 'warning', 'pdf.attachmentName');
+  if (!expected.includes(att.name.toLowerCase())) add('PDF-ATTACHMENT-NAME', 'warning', 'pdf.attachmentName');
   if (!att.relationship || !['Data', 'Alternative', 'Source'].includes(att.relationship)) add('PDF-AF-RELATIONSHIP', 'error', 'pdf.afRelationship');
   if (!att.inCatalogAF) add('PDF-AF-ARRAY', 'error', 'pdf.notInAF');
-  if (facts.encrypted) add('PDF-ENCRYPTED', 'error', 'pdf.encrypted');
   return out;
+}
+
+const NOTE_SEVERITY: Record<string, Severity> = {
+  'note.xrechnungOutdated': 'warning',
+  'note.facturxOldId': 'warning',
+  'note.peppolCoreOnly': 'warning',
+};
+
+/** Limits that keep a check within seconds. libxml2 itself stops at depth 256. */
+const MAX_DEPTH = 256;
+const MAX_ELEMENTS = 100_000;
+
+function measure(root: unknown): { depth: number; elements: number } {
+  type El = { children?: ArrayLike<El> };
+  let depth = 0;
+  let elements = 0;
+  const stack: [El, number][] = [[root as El, 1]];
+  while (stack.length) {
+    const [el, d] = stack.pop()!;
+    elements++;
+    if (d > depth) depth = d;
+    if (depth > MAX_DEPTH || elements > MAX_ELEMENTS) break;
+    const kids = el.children;
+    if (kids) for (let i = 0; i < kids.length; i++) stack.push([kids[i]!, d + 1]);
+  }
+  return { depth, elements };
 }
 
 function decodeXml(bytes: Uint8Array): string {
@@ -160,7 +185,10 @@ export async function validateFile(env: Env, fileName: string, bytes: Uint8Array
   const finish = () => {
     const errors = report.issues.some((i) => i.severity === 'error');
     const warnings = report.issues.some((i) => i.severity === 'warning');
-    if (report.verdict !== 'no-invoice-data') report.verdict = errors ? 'invalid' : warnings ? 'valid-with-warnings' : 'valid';
+    if (report.skippedRules.length && !errors && !report.issues.some((i) => i.id === 'RULES-SKIPPED'))
+      report.issues.push({ source: 'file', id: 'RULES-SKIPPED', severity: 'warning', message: 'rules.skipped' });
+    const warnings2 = warnings || report.skippedRules.length > 0;
+    if (report.verdict !== 'no-invoice-data') report.verdict = errors ? 'invalid' : warnings2 ? 'valid-with-warnings' : 'valid';
     report.durationMs = Date.now() - t0;
     return report;
   };
@@ -170,7 +198,13 @@ export async function validateFile(env: Env, fileName: string, bytes: Uint8Array
   let fromPdf = false;
   let facts: PdfFacts | null = null;
 
-  if (head.includes('%PDF-')) {
+  const looksXml = /^\s*(\uFEFF)?\s*</.test(new TextDecoder('utf-8').decode(bytes.subarray(0, 256)));
+  if (bytes.length === 0) {
+    report.verdict = 'no-invoice-data';
+    report.issues.push({ source: 'file', id: 'FILE-EMPTY', severity: 'error', message: 'file.empty' });
+    return finish();
+  }
+  if (!looksXml && head.includes('%PDF-')) {
     report.fileType = 'pdf';
     try {
       facts = await readPdf(bytes);
@@ -200,7 +234,7 @@ export async function validateFile(env: Env, fileName: string, bytes: Uint8Array
     report.embeddedFileName = inv.name;
     xmlBytes = inv.data;
     fromPdf = true;
-  } else if (/^\s*(\uFEFF)?\s*</.test(new TextDecoder('utf-8').decode(bytes.subarray(0, 256)))) {
+  } else if (looksXml) {
     report.fileType = 'xml';
     xmlBytes = bytes;
   } else {
@@ -210,6 +244,11 @@ export async function validateFile(env: Env, fileName: string, bytes: Uint8Array
   }
 
   const xml = decodeXml(xmlBytes);
+  // E-invoices never need a DTD; refusing them avoids entity tricks and parser crashes.
+  if (/<!DOCTYPE/i.test(xml.slice(0, 4096))) {
+    report.issues.push({ source: 'file', id: 'FILE-XML-DOCTYPE', severity: 'error', message: 'file.xml.doctype' });
+    return finish();
+  }
   let doc: { documentElement: { namespaceURI: string | null; localName: string } | null };
   try {
     doc = env.parseXml(xml) as typeof doc;
@@ -219,6 +258,11 @@ export async function validateFile(env: Env, fileName: string, bytes: Uint8Array
     return finish();
   }
   const root = doc.documentElement!;
+  const shape = measure(root);
+  if (shape.depth > MAX_DEPTH || shape.elements > MAX_ELEMENTS) {
+    report.issues.push({ source: 'file', id: 'FILE-XML-TOO-COMPLEX', severity: 'error', message: 'file.xml.tooComplex' });
+    return finish();
+  }
   const syntax = detectSyntax(root.namespaceURI, root.localName);
   if (!syntax) {
     report.verdict = 'no-invoice-data';
@@ -235,7 +279,7 @@ export async function validateFile(env: Env, fileName: string, bytes: Uint8Array
       : elementText(doc, ['CustomizationID']);
   const profile = detectProfile(syntax, specId, fromPdf);
   report.profile = profile;
-  for (const n of profile.notes) report.issues.push({ source: 'file', id: n.replace('note.', 'NOTE-').toUpperCase(), severity: n === 'note.xrechnungOutdated' || n === 'note.facturxOldId' ? 'error' : 'info', message: n });
+  for (const n of profile.notes) report.issues.push({ source: 'file', id: n.replace('note.', 'NOTE-').toUpperCase(), severity: NOTE_SEVERITY[n] ?? 'info', message: n });
 
   if (facts) {
     report.issues.push(...pdfIssues(facts, report.embeddedFileName, profile));

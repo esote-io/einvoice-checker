@@ -5,6 +5,7 @@
 // Patched fontoxpath build with exact xs:decimal arithmetic (see vendor/fontoxpath/README.md).
 // @ts-expect-error vendored ESM bundle without type declarations
 import { evaluateXPath, evaluateXPathToBoolean, evaluateXPathToNodes, evaluateXPathToStrings, Language } from '../../vendor/fontoxpath/fontoxpath.js';
+import { liftAbsolutePaths } from './lift.js';
 import { NATIVE_FUNCTIONS, registerNativeFunctions } from './native.js';
 import type { CompiledRuleSet, CompiledLet, Finding, CompiledCheck } from './types.js';
 
@@ -99,6 +100,8 @@ export interface PreparedRuleSet {
   patterns: { id: string; rules: PreparedRule[] }[];
   options: Record<string, unknown>;
   variables: Record<string, unknown>;
+  /** Context-independent paths, evaluated once per document and bound as variables. */
+  absolutePaths: { name: string; expr: string }[];
 }
 
 export function prepare(set: CompiledRuleSet, parseXml: (xml: string) => unknown): PreparedRuleSet {
@@ -122,6 +125,7 @@ export function prepare(set: CompiledRuleSet, parseXml: (xml: string) => unknown
   const prologVars = fnGlobals.map((l) => `declare variable $${l.name} := (${l.value});`).join(' ');
   const prolog = `${nsProlog} ${prologVars} ${fnText}`.trim();
 
+  const absPaths = new Map<string, string>();
   const wrap = (body: string, ruleLets: CompiledLet[]) => {
     const globals = neededLets(set.globalLets, body + ' ' + ruleLets.map((l) => l.value).join(' ')).filter(
       (l) => !fnGlobalNames.has(l.name),
@@ -134,8 +138,9 @@ export function prepare(set: CompiledRuleSet, parseXml: (xml: string) => unknown
     return `${prolog} ${flwor}`;
   };
 
-  return {
+  const prepared: PreparedRuleSet = {
     set,
+    absolutePaths: [],
     variables: Object.fromEntries(Object.entries(set.resources ?? {}).map(([k, xml]) => [k, parseXml(xml)])),
     options: {
       language: Language.XQUERY_3_1_LANGUAGE,
@@ -147,12 +152,15 @@ export function prepare(set: CompiledRuleSet, parseXml: (xml: string) => unknown
         selector: wrap(patternToSelector(r.context), []),
         checks: r.checks.map((c) => ({
           check: c,
-          expr: wrap(c.test, r.lets),
+          expr: wrap(liftAbsolutePaths(c.test, absPaths), r.lets),
           messageExprs: c.message.map((m) => ('select' in m ? wrap(`string-join(for $v in (${m.select}) return string($v), ' ')`, r.lets) : null)),
         })),
       })),
     })),
   };
+  // Lifted paths are evaluated per document; declare them so the expressions compile.
+  prepared.absolutePaths = [...absPaths].map(([path, name]) => ({ name, expr: wrap(path, []) }));
+  return prepared;
 }
 
 export class RuleEvaluationError extends Error {
@@ -168,6 +176,8 @@ export class RuleEvaluationError extends Error {
 export interface RunOptions {
   /** Record rules that fail to evaluate instead of throwing (default false). */
   collectErrors?: boolean;
+  /** Development aid: accumulates milliseconds spent per check id. */
+  profile?: Map<string, number>;
 }
 
 export interface RunResult {
@@ -180,7 +190,16 @@ export function runRuleSet(prepared: PreparedRuleSet, doc: unknown, runOptions: 
   const findings: Finding[] = [];
   const skipped: string[] = [];
   const opts = prepared.options;
-  const vars = prepared.variables;
+  const vars: Record<string, unknown> = { ...prepared.variables };
+  for (const a of prepared.absolutePaths) {
+    try {
+      vars[a.name] = evaluateXPathToNodes(a.expr, doc, null, prepared.variables, opts);
+    } catch (e) {
+      // Left unbound: every check using it then fails to evaluate and is reported as skipped,
+      // exactly as when the path failed inside the check itself.
+      if (!runOptions.collectErrors) throw new RuleEvaluationError(`Path failed: ${a.expr.slice(-200)}`, a.name, e);
+    }
+  }
   for (const pattern of prepared.patterns) {
     const fired = new Set<unknown>();
     for (const rule of pattern.rules) {
@@ -197,8 +216,10 @@ export function runRuleSet(prepared: PreparedRuleSet, doc: unknown, runOptions: 
         fired.add(node);
         for (const pc of rule.checks) {
           let result: boolean;
+          const t0 = runOptions.profile ? performance.now() : 0;
           try {
             result = evaluateXPathToBoolean(pc.expr, node, null, vars, opts);
+            if (runOptions.profile) runOptions.profile.set(pc.check.id, (runOptions.profile.get(pc.check.id) ?? 0) + performance.now() - t0);
           } catch (e) {
             if (!runOptions.collectErrors) throw new RuleEvaluationError(`Rule ${pc.check.id} failed to evaluate: ${(e as Error).message}`, pc.check.id, e);
             if (!skipped.includes(pc.check.id)) skipped.push(pc.check.id);

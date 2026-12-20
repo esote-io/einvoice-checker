@@ -54,10 +54,33 @@ function text(obj: unknown): string | null {
   return null;
 }
 
-function streamBytes(stream: unknown): Uint8Array | null {
-  if (stream instanceof PDFRawStream) return decodePDFRawStream(stream).decode();
-  if (stream instanceof PDFStream) return stream.getContents();
-  return null;
+/** Largest decoded stream we accept. Real invoice XML is well below 5 MB. */
+export const MAX_STREAM_BYTES = 20 * 1024 * 1024;
+
+/**
+ * Decodes a stream, stopping at `limit` bytes so a small compressed "bomb" can't
+ * inflate to gigabytes. Throws PdfReadError('too-large') when the limit is hit.
+ */
+function streamBytes(stream: unknown, limit = MAX_STREAM_BYTES): Uint8Array | null {
+  let out: Uint8Array;
+  if (stream instanceof PDFRawStream) out = decodePDFRawStream(stream).getBytes(limit + 1) as Uint8Array;
+  else if (stream instanceof PDFStream) out = stream.getContents();
+  else return null;
+  if (out.length > limit) throw new PdfReadError('An embedded stream is too large.', 'too-large');
+  return out;
+}
+
+const FX_NAMESPACES = [
+  'urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#',
+  'urn:zugferd:pdfa:CrossIndustryDocument:invoice:2p0#',
+  'urn:factur-x:pdfa:CrossIndustryDocument:1p0#',
+];
+
+/** XMP prefixes are free to choose: find the ones bound to the given namespaces. */
+function prefixesFor(xmp: string, namespaces: string[], fallback: string[]): string[] {
+  const found = new Set<string>();
+  for (const m of xmp.matchAll(/xmlns:([A-Za-z_][\w.-]*)\s*=\s*["']([^"']*)["']/g)) if (namespaces.includes(m[2]!)) found.add(m[1]!);
+  return found.size ? [...found] : fallback;
 }
 
 /** Walks a PDF name tree (/Names, /Kids) and returns [key, value] pairs. */
@@ -88,7 +111,7 @@ function xmpValue(xmp: string, prefixes: string[], local: string): string | null
 export class PdfReadError extends Error {
   constructor(
     message: string,
-    public readonly code: 'not-a-pdf' | 'encrypted' | 'unreadable',
+    public readonly code: 'not-a-pdf' | 'encrypted' | 'unreadable' | 'too-large',
   ) {
     super(message);
   }
@@ -106,11 +129,18 @@ export async function readPdf(bytes: Uint8Array): Promise<PdfFacts> {
     throw new PdfReadError(`The PDF could not be read: ${(e as Error).message}`, 'unreadable');
   }
   const encrypted = doc.isEncrypted;
+  // Factur-X/ZUGFeRD forbid encryption, and encrypted streams can't be read without the key.
+  if (encrypted) throw new PdfReadError('The PDF is encrypted.', 'encrypted');
   const catalog = doc.catalog;
 
   let xmp: string | null = null;
   const meta = catalog.lookup(PDFName.of('Metadata'));
-  const metaBytes = streamBytes(meta);
+  let metaBytes: Uint8Array | null = null;
+  try {
+    metaBytes = streamBytes(meta, 1024 * 1024);
+  } catch {
+    metaBytes = null; // oversized or broken XMP is treated as missing
+  }
   if (metaBytes) xmp = new TextDecoder('utf-8').decode(metaBytes);
 
   const afArray = catalog.lookupMaybe(PDFName.of('AF'), PDFArray);
@@ -127,10 +157,13 @@ export async function readPdf(bytes: Uint8Array): Promise<PdfFacts> {
     const name = text(spec.lookup(PDFName.of('UF'))) ?? text(spec.lookup(PDFName.of('F'))) ?? key;
     const ef = spec.lookupMaybe(PDFName.of('EF'), PDFDict);
     const stream = ef?.lookup(PDFName.of('F')) ?? ef?.lookup(PDFName.of('UF'));
+    // Only XML attachments can hold the invoice; don't inflate the others at all.
+    if (!name.toLowerCase().endsWith('.xml')) continue;
     let data: Uint8Array | null = null;
     try {
       data = streamBytes(stream);
-    } catch {
+    } catch (e) {
+      if (e instanceof PdfReadError) throw e;
       data = null;
     }
     if (!data) continue;
@@ -144,16 +177,18 @@ export async function readPdf(bytes: Uint8Array): Promise<PdfFacts> {
     });
   }
 
+  const fxp = xmp ? prefixesFor(xmp, FX_NAMESPACES, ['fx', 'zf']) : [];
+  const pdfa = xmp ? prefixesFor(xmp, ['http://www.aiim.org/pdfa/ns/id/'], ['pdfaid']) : [];
   return {
     encrypted,
     pdfVersion: versionMatch[1]!,
     xmp,
-    pdfaPart: xmp ? xmpValue(xmp, ['pdfaid'], 'part') : null,
-    pdfaConformance: xmp ? xmpValue(xmp, ['pdfaid'], 'conformance') : null,
-    fxDocumentFileName: xmp ? xmpValue(xmp, ['fx', 'zf'], 'DocumentFileName') : null,
-    fxDocumentType: xmp ? xmpValue(xmp, ['fx', 'zf'], 'DocumentType') : null,
-    fxVersion: xmp ? xmpValue(xmp, ['fx', 'zf'], 'Version') : null,
-    fxConformanceLevel: xmp ? xmpValue(xmp, ['fx', 'zf'], 'ConformanceLevel') : null,
+    pdfaPart: xmp ? xmpValue(xmp, pdfa, 'part') : null,
+    pdfaConformance: xmp ? xmpValue(xmp, pdfa, 'conformance') : null,
+    fxDocumentFileName: xmp ? xmpValue(xmp, fxp, 'DocumentFileName') : null,
+    fxDocumentType: xmp ? xmpValue(xmp, fxp, 'DocumentType') : null,
+    fxVersion: xmp ? xmpValue(xmp, fxp, 'Version') : null,
+    fxConformanceLevel: xmp ? xmpValue(xmp, fxp, 'ConformanceLevel') : null,
     files,
     pageCount: doc.getPageCount(),
   };

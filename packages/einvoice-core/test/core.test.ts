@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { PDFDocument, PDFName, AFRelationship } from '@cantoo/pdf-lib';
 import { validateFile } from '../src/validate.js';
 import { nodeEnv } from '../src/node-env.js';
-import { detectProfile, detectSyntax } from '../src/catalog.js';
+import { detectProfile, detectSyntax, compareVersions } from '../src/catalog.js';
+import { deflateSync } from 'node:zlib';
 import { checkIBAN } from '../src/schematron/native.js';
 import { explain } from '../src/explain/explain.js';
 // @ts-expect-error vendored ESM bundle without types
@@ -152,5 +153,65 @@ describe('explanations', () => {
         expect(e.title, `${key} ${lang}`).not.toBe(key);
       }
     }
+  });
+});
+
+describe('hostile and odd input', () => {
+  const enc = (x: string) => new TextEncoder().encode(x);
+  it('rejects empty files, DTDs and absurd nesting quickly', async () => {
+    expect((await validateFile(env, 'a.xml', new Uint8Array())).issues[0]?.id).toBe('FILE-EMPTY');
+    const valid = new TextDecoder().decode(fixture('esote-sample-valid.xml'));
+    const withDtd = valid.replace('?>', '?><!DOCTYPE x [<!ENTITY co "Co">]>');
+    expect((await validateFile(env, 'a.xml', enc(withDtd))).issues[0]?.id).toBe('FILE-XML-DOCTYPE');
+    const deep = '<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100">' + '<a>'.repeat(300) + '</a>'.repeat(300) + '</rsm:CrossIndustryInvoice>';
+    const t0 = Date.now();
+    expect((await validateFile(env, 'a.xml', enc(deep))).issues[0]?.id).toBe('FILE-XML-TOO-COMPLEX');
+    expect(Date.now() - t0).toBeLessThan(2000);
+  });
+  it('treats an XML file mentioning %PDF- as XML', async () => {
+    const valid = new TextDecoder().decode(fixture('esote-sample-valid.xml')).replace('?>', '?><!-- %PDF-1.7 -->');
+    expect((await validateFile(env, 'a.xml', enc(valid))).fileType).toBe('xml');
+  });
+  it('stops a compressed bomb in an attachment', async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage();
+    const huge = deflateSync(new Uint8Array(30 * 1024 * 1024)); // 30 MB of zeros, ~30 KB compressed
+    const raw = doc.context.stream(huge, { Filter: 'FlateDecode', Type: 'EmbeddedFile' });
+    const ref = doc.context.register(raw);
+    const spec = doc.context.obj({ Type: 'Filespec', F: 'factur-x.xml', UF: 'factur-x.xml', EF: { F: ref }, AFRelationship: 'Data' });
+    const specRef = doc.context.register(spec);
+    doc.catalog.set(PDFName.of('Names'), doc.context.obj({ EmbeddedFiles: { Names: ['factur-x.xml', specRef] } }));
+    const r = await validateFile(env, 'bomb.pdf', new Uint8Array(await doc.save({ useObjectStreams: false })));
+    expect(r.issues.map((i) => i.id)).toContain('FILE-PDF-TOO-LARGE');
+  });
+  it('reads Factur-X XMP with any prefix', async () => {
+    const pdf = await makePdf(fixture('cen/CII_business_example_01.xml'));
+    const custom = new TextDecoder('latin1').decode(pdf).replaceAll('xmlns:fx=', 'xmlns:abc=').replaceAll('<fx:', '<abc:').replaceAll('</fx:', '</abc:');
+    const bytes = Uint8Array.from(custom, (c) => c.charCodeAt(0));
+    const r = await validateFile(env, 'inv.pdf', bytes);
+    expect(r.pdf?.fxConformanceLevel).toBe('EN 16931');
+  });
+  it('compares versions numerically', () => {
+    expect(compareVersions('10.0', '3.0')).toBe(1);
+    expect(compareVersions('2.3', '3.0')).toBe(-1);
+    expect(compareVersions('3.0', '3.0')).toBe(0);
+    expect(detectProfile('CII', 'urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_10.0', false).notes).toContain('note.xrechnungNewer');
+    expect(detectProfile('UBL-Invoice', 'urn:cen.eu:en16931:2017#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_3.0', false).kind).toBe('xrechnung');
+  });
+});
+
+describe('absolute path lifting (performance)', async () => {
+  const { isPureAbsolutePath, liftAbsolutePaths } = await import('../src/schematron/lift.js');
+  it('lifts only context-free paths', () => {
+    expect(isPureAbsolutePath('//rsm:A/ram:B[ram:C = "x"]/ram:D')).toBe(true);
+    expect(isPureAbsolutePath('/a/b/@unitCode')).toBe(true);
+    expect(isPureAbsolutePath('//a[. = $x]')).toBe(false);
+    expect(isPureAbsolutePath('//a = 1')).toBe(false);
+    expect(isPureAbsolutePath('/a/count(b)')).toBe(false);
+    expect(isPureAbsolutePath('ram:A/ram:B')).toBe(false);
+    const reg = new Map<string, string>();
+    expect(liftAbsolutePaths('not(@unitCode) or (/a/b/@unitCode)', reg)).toBe('not(@unitCode) or ($esote-abs-0?*)');
+    expect(liftAbsolutePaths('count(//x) = count(ram:y)', reg)).toBe('count($esote-abs-1?*) = count(ram:y)');
+    expect(liftAbsolutePaths("contains('(/a)', 'b')", reg)).toBe("contains('(/a)', 'b')");
   });
 });

@@ -72,7 +72,7 @@ const CURATED: Record<string, Curated> = {
   },
   'BR-CO-17': {
     title: { en: 'VAT amount doesn’t match the rate', de: 'Steuerbetrag passt nicht zum Steuersatz', fr: 'Le montant de TVA ne correspond pas au taux' },
-    plain: { en: 'For each VAT rate, the VAT amount must be the taxable amount times the rate, rounded to 2 decimals.', de: 'Je Steuersatz muss der Steuerbetrag steuerpflichtiger Betrag × Satz sein, auf 2 Stellen gerundet.', fr: 'Pour chaque taux, la TVA doit être la base × le taux, arrondie à 2 décimales.' },
+    plain: { en: 'For each VAT rate, the VAT amount must be about the taxable amount times the rate (the rule allows a difference of at most 1 currency unit).', de: 'Je Steuersatz muss der Steuerbetrag ungefähr steuerpflichtiger Betrag × Satz sein (höchstens 1 Währungseinheit Abweichung).', fr: 'Pour chaque taux, la TVA doit être à peu près la base × le taux (écart maximal d’une unité monétaire).' },
     fix: { en: 'Calculate VAT on the total per rate, not line by line, and round once.', de: 'Berechnen Sie die Steuer auf die Summe je Steuersatz, nicht je Position, und runden Sie einmal.', fr: 'Calculez la TVA sur le total par taux, pas ligne par ligne, et arrondissez une seule fois.' },
   },
   'BR-CO-26': {
@@ -108,7 +108,7 @@ const FILE_AND_PDF: Record<string, Curated> = {
     plain: {
       en: 'It shows the invoice to a person, but there is nothing a computer can read. A plain PDF is not an e-invoice in Germany (from 2025 for receiving, from 2027–2028 for sending) or in France (from September 2026 for receiving, from 2026–2027 for sending).',
       de: 'Es zeigt die Rechnung für Menschen an, enthält aber keine maschinenlesbaren Daten. Ein reines PDF ist in Deutschland keine E-Rechnung (Empfang seit 2025, Versand ab 2027/2028).',
-      fr: 'Il affiche la facture pour un humain mais ne contient aucune donnée lisible par un ordinateur. En France, un simple PDF n’est pas une facture électronique (réception dès septembre 2026, émission 2026–2027).',
+      fr: 'Il affiche la facture pour un humain mais ne contient aucune donnée lisible par un ordinateur. En France, un simple PDF n’est pas une facture électronique (réception obligatoire depuis septembre 2026, émission 2026–2027).',
     },
     fix: {
       en: 'Export the invoice as Factur-X / ZUGFeRD or XRechnung from your invoicing software, or convert it with our batch converter.',
@@ -141,6 +141,36 @@ const FILE_AND_PDF: Record<string, Curated> = {
     plain: { en: 'The file is an Order-X / CII order document. This checker tests invoices and credit notes.', de: 'Die Datei ist ein Order-X-/CII-Bestelldokument. Hier werden Rechnungen und Gutschriften geprüft.', fr: 'Le fichier est une commande Order-X / CII. Ce vérificateur teste les factures et avoirs.' },
     fix: { en: 'Upload the invoice instead.', de: 'Laden Sie stattdessen die Rechnung hoch.', fr: 'Déposez plutôt la facture.' },
   },
+  'file.empty': {
+    title: { en: 'This file is empty', de: 'Diese Datei ist leer', fr: 'Ce fichier est vide' },
+    plain: { en: 'The file has 0 bytes, so there is nothing to check.', de: 'Die Datei hat 0 Byte und enthält nichts zum Prüfen.', fr: 'Le fichier fait 0 octet ; il n’y a rien à vérifier.' },
+    fix: { en: 'Export the invoice again and choose the new file.', de: 'Exportieren Sie die Rechnung erneut und wählen Sie die neue Datei.', fr: 'Exportez à nouveau la facture et choisissez le nouveau fichier.' },
+  },
+  'file.pdf.encrypted': {
+    title: { en: 'The PDF is encrypted', de: 'Das PDF ist verschlüsselt', fr: 'Le PDF est chiffré' },
+    plain: { en: 'Factur-X and ZUGFeRD invoices must not be encrypted or password-protected, and receiving systems can’t read the data inside.', de: 'ZUGFeRD- und Factur-X-Rechnungen dürfen nicht verschlüsselt oder passwortgeschützt sein; Empfangssysteme können die Daten sonst nicht lesen.', fr: 'Les factures Factur-X ne doivent pas être chiffrées ni protégées par mot de passe ; les systèmes destinataires ne peuvent pas lire les données.' },
+    fix: { en: 'Turn off PDF security or password protection in your software and export again.', de: 'Schalten Sie den PDF-Schutz bzw. das Passwort in Ihrer Software ab und exportieren Sie erneut.', fr: 'Désactivez la protection du PDF dans votre logiciel et exportez à nouveau.' },
+  },
+  'file.pdf.too-large': {
+    title: { en: 'An attachment in the PDF is too large', de: 'Ein Anhang im PDF ist zu groß', fr: 'Une pièce jointe du PDF est trop volumineuse' },
+    plain: { en: 'Once unpacked, the attached data is over 20 MB. Real invoice data is far smaller, so the file is probably damaged.', de: 'Entpackt ist der Anhang größer als 20 MB. Echte Rechnungsdaten sind viel kleiner; die Datei ist vermutlich beschädigt.', fr: 'Une fois décompressée, la pièce jointe dépasse 20 Mo. Les vraies données de facture sont bien plus petites ; le fichier est sans doute endommagé.' },
+    fix: { en: 'Export the PDF again from your invoicing software.', de: 'Exportieren Sie das PDF erneut aus Ihrer Rechnungssoftware.', fr: 'Exportez à nouveau le PDF depuis votre logiciel.' },
+  },
+  'file.xml.doctype': {
+    title: { en: 'The XML contains a DTD', de: 'Das XML enthält eine DTD', fr: 'Le XML contient une DTD' },
+    plain: { en: 'E-invoices never use a document type declaration (<!DOCTYPE …>). Many receiving systems refuse such files for security reasons.', de: 'E-Rechnungen verwenden nie eine Dokumenttyp-Deklaration (<!DOCTYPE …>). Viele Empfangssysteme lehnen solche Dateien aus Sicherheitsgründen ab.', fr: 'Les factures électroniques n’utilisent jamais de déclaration <!DOCTYPE …>. Beaucoup de systèmes refusent ces fichiers par sécurité.' },
+    fix: { en: 'Remove the <!DOCTYPE …> line, or ask your software vendor to stop writing it.', de: 'Entfernen Sie die Zeile <!DOCTYPE …> oder bitten Sie den Hersteller, sie nicht mehr zu schreiben.', fr: 'Supprimez la ligne <!DOCTYPE …> ou demandez à l’éditeur de ne plus l’écrire.' },
+  },
+  'file.xml.tooComplex': {
+    title: { en: 'The file is too large or deeply nested to check here', de: 'Die Datei ist zu groß oder zu tief verschachtelt', fr: 'Le fichier est trop gros ou trop imbriqué' },
+    plain: { en: 'It has more than 100,000 elements or more than 256 nesting levels. Normal invoices are far below both limits.', de: 'Sie hat mehr als 100.000 Elemente oder mehr als 256 Verschachtelungsebenen. Normale Rechnungen liegen weit darunter.', fr: 'Il compte plus de 100 000 éléments ou plus de 256 niveaux d’imbrication. Une facture normale reste bien en dessous.' },
+    fix: { en: 'Check that you picked the right file. Very large invoices can be split, or checked with our batch converter.', de: 'Prüfen Sie, ob Sie die richtige Datei gewählt haben. Sehr große Rechnungen lassen sich mit unserem Konverter prüfen.', fr: 'Vérifiez le fichier choisi. Les très grosses factures peuvent être vérifiées avec notre convertisseur.' },
+  },
+  'rules.skipped': {
+    title: { en: 'Some rules couldn’t be checked', de: 'Einige Regeln konnten nicht geprüft werden', fr: 'Certaines règles n’ont pas pu être vérifiées' },
+    plain: { en: 'A few official rules couldn’t be evaluated on this file, so the result may be incomplete.', de: 'Einige offizielle Regeln ließen sich für diese Datei nicht auswerten; das Ergebnis ist möglicherweise unvollständig.', fr: 'Quelques règles officielles n’ont pas pu être évaluées ; le résultat peut être incomplet.' },
+    fix: { en: 'Fix any problems listed above and check again.', de: 'Beheben Sie die oben genannten Fehler und prüfen Sie erneut.', fr: 'Corrigez les problèmes ci-dessus et vérifiez à nouveau.' },
+  },
   'file.pdf.unreadable': {
     title: { en: 'The PDF can’t be read', de: 'Das PDF kann nicht gelesen werden', fr: 'Le PDF ne peut pas être lu' },
     plain: { en: 'The file seems damaged or uses a structure we can’t open.', de: 'Die Datei scheint beschädigt zu sein.', fr: 'Le fichier semble endommagé.' },
@@ -169,9 +199,9 @@ const PDF_META: L = {
   fr: 'Les métadonnées XMP du PDF doivent décrire la facture jointe : profil, type, version et nom de fichier.',
 };
 const PDF_META_FIX: L = {
-  en: 'This is set by the software that builds the PDF. Report it to your vendor, or create the file with our converter.',
-  de: 'Das setzt die Software, die das PDF erzeugt. Melden Sie es dem Hersteller oder nutzen Sie unseren Konverter.',
-  fr: 'C’est le logiciel qui crée le PDF qui doit le faire. Signalez-le à l’éditeur ou utilisez notre convertisseur.',
+  en: 'The software that builds the PDF writes this metadata. Report it to your software vendor and ask for Factur-X / ZUGFeRD-compliant output.',
+  de: 'Diese Metadaten schreibt die Software, die das PDF erzeugt. Melden Sie es dem Hersteller und fragen Sie nach ZUGFeRD-/Factur-X-konformer Ausgabe.',
+  fr: 'C’est le logiciel qui crée le PDF qui écrit ces métadonnées. Signalez-le à l’éditeur et demandez une sortie conforme Factur-X.',
 };
 
 const PDF_TITLES: Record<string, L> = {
@@ -194,7 +224,7 @@ const PDF_TITLES: Record<string, L> = {
 const NOTES: Record<string, Curated> = {
   'note.xrechnungOutdated': {
     title: { en: 'Outdated XRechnung version', de: 'Veraltete XRechnung-Version', fr: 'Version XRechnung obsolète' },
-    plain: { en: 'German public bodies accept XRechnung 3.0 only. Older versions are rejected.', de: 'Öffentliche Auftraggeber akzeptieren nur XRechnung 3.0. Ältere Versionen werden abgelehnt.', fr: 'Les administrations allemandes n’acceptent que XRechnung 3.0.' },
+    plain: { en: 'Public-sector portals in Germany (the federal ZRE/OZG-RE and most states) accept only the current XRechnung 3.0. Business customers may still accept older versions.', de: 'Rechnungsportale der öffentlichen Hand (ZRE/OZG-RE des Bundes und die meisten Länder) akzeptieren nur die aktuelle XRechnung 3.0. Geschäftskunden nehmen ältere Versionen ggf. noch an.', fr: 'Les portails publics allemands (ZRE/OZG-RE et la plupart des Länder) n’acceptent que la version actuelle XRechnung 3.0. Les clients privés peuvent encore accepter les anciennes.' },
     fix: { en: 'Update your software or its XRechnung export setting to 3.0.', de: 'Aktualisieren Sie Ihre Software bzw. die XRechnung-Einstellung auf 3.0.', fr: 'Mettez à jour votre logiciel pour exporter en XRechnung 3.0.' },
   },
   'note.facturxOldId': {
@@ -214,13 +244,13 @@ const NOTES: Record<string, Curated> = {
   },
   'note.notAFullInvoice': {
     title: { en: 'This profile isn’t a full e-invoice', de: 'Dieses Profil ist keine vollständige E-Rechnung', fr: 'Ce profil n’est pas une facture électronique complète' },
-    plain: { en: 'MINIMUM and BASIC WL carry only totals, not invoice lines. They don’t meet EN 16931, so they don’t count as e-invoices in Germany, and in France they are only allowed for limited uses.', de: 'MINIMUM und BASIC WL enthalten keine Positionen und erfüllen EN 16931 nicht; in Deutschland gelten sie nicht als E-Rechnung.', fr: 'MINIMUM et BASIC WL ne contiennent pas de lignes et ne respectent pas EN 16931 ; leur usage est limité en France.' },
+    plain: { en: 'MINIMUM and BASIC WL carry only totals, not invoice lines. They don’t meet EN 16931, so they don’t count as e-invoices in Germany, and in France BASIC WL is accepted only until 1 September 2027.', de: 'MINIMUM und BASIC WL enthalten keine Positionen und erfüllen EN 16931 nicht; in Deutschland gelten sie nicht als E-Rechnung.', fr: 'MINIMUM et BASIC WL ne contiennent pas de lignes et ne respectent pas EN 16931 ; leur usage est limité en France.' },
     fix: { en: 'Export with the EN 16931 (COMFORT) or EXTENDED profile instead.', de: 'Exportieren Sie stattdessen im Profil EN 16931 (COMFORT) oder EXTENDED.', fr: 'Exportez plutôt en profil EN 16931 ou EXTENDED.' },
   },
   'note.peppolCoreOnly': {
-    title: { en: 'Peppol: core rules checked', de: 'Peppol: Kernregeln geprüft', fr: 'Peppol : règles de base vérifiées' },
+    title: { en: 'Peppol: not fully checked', de: 'Peppol: nicht vollständig geprüft', fr: 'Peppol : vérification partielle' },
     plain: { en: 'We checked the EN 16931 rules that Peppol builds on. Peppol-specific and country rules aren’t included yet.', de: 'Geprüft wurden die EN-16931-Regeln, auf denen Peppol aufbaut, noch nicht die Peppol-spezifischen Regeln.', fr: 'Nous avons vérifié les règles EN 16931 ; les règles spécifiques Peppol ne sont pas encore incluses.' },
-    fix: { en: 'No action needed unless your Peppol access point reports other errors.', de: 'Kein Handlungsbedarf, solange Ihr Peppol-Zugangspunkt keine weiteren Fehler meldet.', fr: 'Aucune action sauf si votre point d’accès Peppol signale d’autres erreurs.' },
+    fix: { en: 'Your Peppol access point also checks the Peppol and country rules, so it may still report errors we can’t see here.', de: 'Ihr Peppol-Zugangspunkt prüft zusätzlich die Peppol- und Länderregeln und kann daher weitere Fehler melden.', fr: 'Votre point d’accès Peppol vérifie aussi les règles Peppol et nationales ; il peut signaler d’autres erreurs.' },
   },
   'note.unknownSpecification': {
     title: { en: 'Unknown profile', de: 'Unbekanntes Profil', fr: 'Profil inconnu' },
