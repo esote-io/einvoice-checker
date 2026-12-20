@@ -320,17 +320,16 @@ function setup(): void {
   if (!API_BASE) emailForm.hidden = true;
   emailForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!lastReport || !API_BASE) return;
+    if (!API_BASE) return;
     const status = $('#email-status');
-    const data = new FormData(emailForm);
+    const email = String(new FormData(emailForm).get('email') ?? '');
     try {
-      const pdf = await buildReportPdf(lastReport, lang);
-      const body = new FormData();
-      body.set('email', String(data.get('email') ?? ''));
-      body.set('optIn', data.get('optIn') ? '1' : '0');
-      body.set('lang', lang);
-      body.set('report', new Blob([pdf as BlobPart], { type: 'application/pdf' }), 'report.pdf');
-      const res = await fetch(`${API_BASE}/v1/checker/email-report`, { method: 'POST', body });
+      // Only the address and language are sent: never the invoice or the report.
+      const res = await fetch(`${API_BASE}/v1/newsletter/subscribe`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email, lang }),
+      });
       status.textContent = res.ok ? t.emailSent : t.emailFailed;
     } catch {
       status.textContent = t.emailFailed;
