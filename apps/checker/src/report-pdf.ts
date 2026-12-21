@@ -1,10 +1,11 @@
 /** Builds a printable PDF of the check result, in the browser. */
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from '@cantoo/pdf-lib';
+import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } from '@cantoo/pdf-lib';
 import { explain } from '@esote/einvoice-core/explain';
 import type { Lang, Report } from '@esote/einvoice-core/types';
 import { STRINGS, fmt, amount, invoiceLine } from './i18n';
 
 const INK = rgb(0.086, 0.094, 0.102);
+const MARK = rgb(0xe8 / 255, 0x59 / 255, 0x0c / 255);
 const MUTED = rgb(0.353, 0.373, 0.4);
 const RED = rgb(0.706, 0.137, 0.094);
 const AMBER = rgb(0.71, 0.33, 0.04);
@@ -88,8 +89,15 @@ export async function buildReportPdf(r: Report, lang: Lang): Promise<Uint8Array>
     }
   };
 
-  text('ESOTE', bold, 14);
-  y -= 6;
+  // Wordmark: the bar over the last E rises 35° to the right, as on esote.io.
+  {
+    const size = 14;
+    const base = y - size;
+    page.drawText('ESOTE', { x: M, y: base, size, font: bold, color: INK });
+    const eX = M + bold.widthOfTextAtSize('ESOT', size);
+    page.drawRectangle({ x: eX + 0.18 * size, y: base + 0.8 * size, width: 0.36 * size, height: 0.14 * size, color: MARK, rotate: degrees(35) });
+    y -= size + 4 + 6;
+  }
   const nErr = r.issues.filter((i) => i.severity === 'error').length;
   const nWarn = r.issues.filter((i) => i.severity === 'warning').length;
   const tone = r.verdict === 'invalid' || r.verdict === 'no-invoice-data' ? RED : r.verdict === 'valid-with-warnings' ? AMBER : GREEN;
