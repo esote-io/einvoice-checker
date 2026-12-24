@@ -343,8 +343,21 @@ function setup(): void {
     if (!API_BASE) return;
     const status = $('#email-status');
     const email = String(new FormData(emailForm).get('email') ?? '');
+    loadTurnstile();
+    // The check can still be running when someone presses Send: wait for its token (up to 15 s).
+    let turnstileToken = '';
+    for (let i = 0; i < 60 && !turnstileToken; i++) {
+      turnstileToken = (window as unknown as { turnstile?: Turnstile }).turnstile?.getResponse(turnstileId) ?? '';
+      if (!turnstileToken) {
+        status.textContent = t.emailChecking;
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    }
+    if (!turnstileToken) {
+      status.textContent = t.emailNoToken;
+      return;
+    }
     const ts = (window as unknown as { turnstile?: Turnstile }).turnstile;
-    const turnstileToken = ts?.getResponse(turnstileId) ?? '';
     try {
       // Only the address and language are sent: never the invoice or the report.
       const res = await fetch(`${API_BASE}/v1/newsletter/subscribe`, {
