@@ -338,9 +338,19 @@ function setup(): void {
   const emailForm = $<HTMLFormElement>('#email-form');
   if (!API_BASE) emailForm.hidden = true;
   emailForm.addEventListener('focusin', loadTurnstile);
+  let sending = false;
   emailForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!API_BASE) return;
+    // A token works once: a second press while one send is running would only be refused.
+    if (!API_BASE || sending) return;
+    sending = true;
+    try {
+      await sendSignUp();
+    } finally {
+      sending = false;
+    }
+  });
+  async function sendSignUp(): Promise<void> {
     const status = $('#email-status');
     const email = String(new FormData(emailForm).get('email') ?? '');
     loadTurnstile();
@@ -371,7 +381,7 @@ function setup(): void {
     }
     // A token works once: a retry needs a fresh one.
     ts?.reset(turnstileId);
-  });
+  }
 
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-lang]')) b.addEventListener('click', () => setLang(b.dataset.lang as Lang));
   void LANGS;
