@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Free e-invoice checker: XRechnung, ZUGFeRD, Factur-X | ESOTE</title>
 <meta name="description" content="Check XRechnung, ZUGFeRD and Factur-X e-invoices against the official EN 16931 rules for free. Runs in your browser; your file never leaves your computer.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.esote.io; object-src 'none'; base-uri 'self'; form-action 'self' https://api.esote.io">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.esote.io https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self' https://api.esote.io">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://checker.esote.io/">
@@ -76,6 +76,7 @@
           <p class="small" data-t="emailText"></p>
           <label for="report-email" data-t="emailLabel">Email address</label>
           <input id="report-email" name="email" type="email" required autocomplete="email" placeholder="name@company.com" data-t-ph="emailPlaceholder">
+          <div id="turnstile" class="turnstile"></div>
           <button type="submit" class="btn-primary" data-t="emailSend">Keep me posted</button>
           <p id="email-status" class="small" role="status"></p>
         </form>
@@ -83,7 +84,7 @@
           <span class="mono small accent-light" data-t="upsellEyebrow"></span>
           <h2 data-t="upsellTitle"></h2>
           <p class="small" data-t="upsellText"></p>
-          <a class="btn-primary" href="https://esote.io/tools/e-invoice" data-t="upsellCta">See the converter</a>
+          <a class="btn-primary" href="https://esote.io/tools/e-invoice-converter/" data-t="upsellCta">See the converter</a>
         </div>
       </aside>
     </div>

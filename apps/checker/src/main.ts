@@ -10,6 +10,24 @@ const buildReportPdf = async (r: Report, l: Lang) => (await import('./report-pdf
 
 const MAX_BYTES = 25 * 1024 * 1024;
 const API_BASE: string | undefined = import.meta.env.VITE_API_BASE;
+/** Cloudflare Turnstile site key (public), widget "ESOTE forms". The API checks the token for every sign-up. */
+const TURNSTILE_SITEKEY: string = import.meta.env.VITE_TURNSTILE_SITEKEY ?? '0x4AAAAAAG_aCP1cH3EQGc_-';
+
+type Turnstile = { render: (el: HTMLElement, o: Record<string, unknown>) => string; getResponse: (id?: string) => string | undefined; reset: (id?: string) => void };
+let turnstileId: string | undefined;
+/** Loads the Turnstile widget only once someone starts on the form, so a plain check loads nothing from Cloudflare. */
+function loadTurnstile(): void {
+  if (document.querySelector('script[data-turnstile]')) return;
+  (window as unknown as { onTurnstileLoad: () => void }).onTurnstileLoad = () => {
+    const ts = (window as unknown as { turnstile: Turnstile }).turnstile;
+    turnstileId = ts.render(document.getElementById('turnstile')!, { sitekey: TURNSTILE_SITEKEY, size: 'flexible', language: lang });
+  };
+  const s = document.createElement('script');
+  s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit';
+  s.async = true;
+  s.dataset.turnstile = '1';
+  document.head.append(s);
+}
 const PREVIEW_LIMIT = 8;
 
 let lang: Lang = pickLang();
@@ -319,22 +337,27 @@ function setup(): void {
 
   const emailForm = $<HTMLFormElement>('#email-form');
   if (!API_BASE) emailForm.hidden = true;
+  emailForm.addEventListener('focusin', loadTurnstile);
   emailForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!API_BASE) return;
     const status = $('#email-status');
     const email = String(new FormData(emailForm).get('email') ?? '');
+    const ts = (window as unknown as { turnstile?: Turnstile }).turnstile;
+    const turnstileToken = ts?.getResponse(turnstileId) ?? '';
     try {
       // Only the address and language are sent: never the invoice or the report.
       const res = await fetch(`${API_BASE}/v1/newsletter/subscribe`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ email, lang }),
+        body: JSON.stringify({ email, lang, turnstileToken }),
       });
       status.textContent = res.ok ? t.emailSent : t.emailFailed;
     } catch {
       status.textContent = t.emailFailed;
     }
+    // A token works once: a retry needs a fresh one.
+    ts?.reset(turnstileId);
   });
 
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-lang]')) b.addEventListener('click', () => setLang(b.dataset.lang as Lang));
