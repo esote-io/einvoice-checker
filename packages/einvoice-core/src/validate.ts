@@ -147,20 +147,41 @@ function measure(root: unknown): { depth: number; elements: number } {
   return { depth, elements };
 }
 
+/** The bytes don't match the encoding the file declares (or UTF-8): characters would come out wrong. */
+class EncodingError extends Error {}
+
+/** UTF-16 by its BOM, or by "<?" written in UTF-16 without one. */
+function utf16(bytes: Uint8Array): 'utf-16le' | 'utf-16be' | null {
+  if ((bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0x3c && bytes[1] === 0x00 && bytes[2] === 0x3f && bytes[3] === 0x00)) return 'utf-16le';
+  if ((bytes[0] === 0xfe && bytes[1] === 0xff) || (bytes[0] === 0x00 && bytes[1] === 0x3c && bytes[2] === 0x00 && bytes[3] === 0x3f)) return 'utf-16be';
+  return null;
+}
+
 function decodeXml(bytes: Uint8Array): string {
-  // Respect a BOM; otherwise invoices are UTF-8 (the XML declaration may say otherwise, rarely).
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes);
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes);
-  const head = new TextDecoder('latin1').decode(bytes.subarray(0, 200));
-  const enc = /encoding\s*=\s*["']([A-Za-z0-9._-]+)["']/.exec(head)?.[1]?.toLowerCase();
-  if (enc && enc !== 'utf-8' && enc !== 'utf8') {
+  // A BOM or UTF-16 shape first; then the encoding the XML declaration names; otherwise UTF-8.
+  // Bytes that aren't valid in that encoding are refused rather than read as replacement characters.
+  const wide = utf16(bytes);
+  if (wide) {
     try {
-      return new TextDecoder(enc).decode(bytes);
+      return new TextDecoder(wide, { fatal: true }).decode(bytes).replace(/^\uFEFF/, '');
     } catch {
-      /* fall through to UTF-8 */
+      throw new EncodingError(wide);
     }
   }
-  return new TextDecoder('utf-8').decode(bytes).replace(/^\uFEFF/, '');
+  const head = new TextDecoder('latin1').decode(bytes.subarray(0, 200));
+  const enc = /encoding\s*=\s*["']([A-Za-z0-9._-]+)["']/.exec(head)?.[1]?.toLowerCase();
+  let decoder: TextDecoder;
+  try {
+    decoder = new TextDecoder(enc && enc !== 'utf8' ? enc : 'utf-8', { fatal: true });
+  } catch {
+    // An encoding name no decoder knows: read as UTF-8, which still has to be valid.
+    decoder = new TextDecoder('utf-8', { fatal: true });
+  }
+  try {
+    return decoder.decode(bytes).replace(/^\uFEFF/, '');
+  } catch {
+    throw new EncodingError(decoder.encoding);
+  }
 }
 
 function elementText(doc: { documentElement: unknown }, path: string[]): string {
@@ -204,7 +225,8 @@ export async function validateFile(env: Env, fileName: string, bytes: Uint8Array
   let fromPdf = false;
   let facts: PdfFacts | null = null;
 
-  const looksXml = /^\s*(\uFEFF)?\s*</.test(new TextDecoder('utf-8').decode(bytes.subarray(0, 256)));
+  const wide = utf16(bytes);
+  const looksXml = /^\s*(\uFEFF)?\s*</.test(new TextDecoder(wide ?? 'utf-8').decode(bytes.subarray(0, 256)));
   if (bytes.length === 0) {
     report.verdict = 'no-invoice-data';
     report.issues.push({ source: 'file', id: 'FILE-EMPTY', severity: 'error', message: 'file.empty' });
@@ -249,7 +271,16 @@ export async function validateFile(env: Env, fileName: string, bytes: Uint8Array
     return finish();
   }
 
-  const xml = decodeXml(xmlBytes);
+  let xml: string;
+  try {
+    // The text is Unicode now: a declaration naming another encoding (UTF-16, ISO-8859-1) would
+    // make the schema check read it a second time in that encoding.
+    xml = decodeXml(xmlBytes).replace(/^(\s*<\?xml\b[^>]*?\bencoding\s*=\s*["'])[^"']*(["'])/, '$1UTF-8$2');
+  } catch (e) {
+    if (!(e instanceof EncodingError)) throw e;
+    report.issues.push({ source: 'file', id: 'FILE-XML-ENCODING', severity: 'error', message: 'file.xml.encoding' });
+    return finish();
+  }
   // E-invoices never need a DTD; refusing them avoids entity tricks and parser crashes.
   if (/<!DOCTYPE/i.test(xml.slice(0, 4096))) {
     report.issues.push({ source: 'file', id: 'FILE-XML-DOCTYPE', severity: 'error', message: 'file.xml.doctype' });

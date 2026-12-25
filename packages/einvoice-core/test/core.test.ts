@@ -215,3 +215,22 @@ describe('absolute path lifting (performance)', async () => {
     expect(liftAbsolutePaths("contains('(/a)', 'b')", reg)).toBe("contains('(/a)', 'b')");
   });
 });
+
+describe('character encoding', () => {
+  const valid = () => new TextDecoder().decode(fixture('esote-sample-valid.xml'));
+  it('reads the same invoice saved as UTF-16 (with or without a BOM)', async () => {
+    const base = errorIds(await validateFile(env, 'v.xml', fixture('esote-sample-valid.xml')));
+    const text = valid().replace(/encoding="UTF-8"/i, 'encoding="UTF-16"');
+    const le = new Uint8Array([0xff, 0xfe, ...new Uint8Array(new Uint16Array([...text].flatMap((c) => { const cp = c.codePointAt(0)!; return cp > 0xffff ? [0xd800 + ((cp - 0x10000) >> 10), 0xdc00 + ((cp - 0x10000) & 0x3ff)] : [cp]; })).buffer)]);
+    expect(errorIds(await validateFile(env, 'le.xml', le))).toEqual(base);
+    expect(errorIds(await validateFile(env, 'le-nobom.xml', le.subarray(2)))).toEqual(base);
+  });
+  it('refuses bytes that are not valid in the encoding', async () => {
+    const bytes = fixture('esote-sample-valid.xml').slice();
+    const at = new TextDecoder('latin1').decode(bytes).indexOf('</ram:Name>');
+    bytes[at - 1] = 0xe4; // a lone Latin-1 "ä" inside UTF-8
+    const r = await validateFile(env, 'bad.xml', bytes);
+    expect(errorIds(r)).toEqual(['FILE-XML-ENCODING']);
+    expect(explain(r.issues.find((i) => i.id === 'FILE-XML-ENCODING')!, 'de').title).toContain('Zeichen');
+  });
+});

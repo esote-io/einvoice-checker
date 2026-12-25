@@ -121,6 +121,11 @@ const FILE_AND_PDF: Record<string, Curated> = {
     plain: { en: 'We check PDF files and XML files (XRechnung, UBL, CII, Factur-X, ZUGFeRD).', de: 'Geprüft werden PDF- und XML-Dateien (XRechnung, UBL, CII, Factur-X, ZUGFeRD).', fr: 'Nous vérifions les fichiers PDF et XML (UBL, CII, Factur-X, ZUGFeRD, XRechnung).' },
     fix: { en: 'Choose the PDF or XML file your software exported.', de: 'Wählen Sie die PDF- oder XML-Datei aus Ihrer Software.', fr: 'Choisissez le fichier PDF ou XML exporté par votre logiciel.' },
   },
+  'file.xml.encoding': {
+    title: { en: 'The XML file has broken characters', de: 'Die XML-Datei enthält fehlerhafte Zeichen', fr: 'Le fichier XML contient des caractères erronés' },
+    plain: { en: 'Some bytes don’t fit the file’s character encoding (usually UTF-8), so names, addresses or amounts could be read wrongly.', de: 'Einige Bytes passen nicht zur Zeichenkodierung der Datei (meist UTF-8). Namen, Anschriften oder Beträge könnten falsch gelesen werden.', fr: 'Certains octets ne correspondent pas à l’encodage du fichier (en général UTF-8) : noms, adresses ou montants pourraient être mal lus.' },
+    fix: { en: 'Export it again as UTF-8. If it keeps happening, report it to your software vendor.', de: 'Exportieren Sie die Datei erneut als UTF-8. Tritt das wiederholt auf, melden Sie es dem Softwarehersteller.', fr: 'Exportez-le à nouveau en UTF-8. Si le problème persiste, signalez-le à l’éditeur.' },
+  },
   'file.xml.malformed': {
     title: { en: 'The XML file is damaged', de: 'Die XML-Datei ist beschädigt', fr: 'Le fichier XML est endommagé' },
     plain: { en: 'The file is not well-formed XML, so no system can read it.', de: 'Die Datei ist kein wohlgeformtes XML und kann von keinem System gelesen werden.', fr: 'Le fichier n’est pas un XML bien formé ; aucun système ne peut le lire.' },
