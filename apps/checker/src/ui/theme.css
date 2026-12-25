@@ -1,0 +1,124 @@
+/* Made by `npm run ui` in esote-site (folder ui/). Change it there, not here. */
+/* The ESOTE look for the tools' own apps. Made in esote-site/ui; change it there, then run `npm run ui`.
+   Loaded after each app's style.css, which keeps the layout. */
+:root { --tint: #e9eef6; --navy-line: #2f466c; --field: #7f8894; --navy-text: #dbe4f2; }
+html { background: var(--navy); }
+body { min-height: 100dvh; display: flex; flex-direction: column; }
+main { flex: 1 0 auto; width: 100%; }
+
+/* Top of every page */
+.site-header { border: 0; background: var(--navy); color: #fff; }
+.site-header a, .site-header .btn.link, .site-header .link-btn, .site-header .linklike { color: #fff; }
+.site-header .muted, .site-header .header-note, .site-header #who, .site-header .account { color: var(--navy-text); }
+.site-header :focus-visible, .hero :focus-visible { outline-color: #fdba74; }
+.logo { font-weight: 700; }
+.nav a, .nav .link-btn, .nav .linklike { padding: 6px 0; }
+.nav a:hover, .site-header .link-btn:hover, .site-header .linklike:hover, .site-header .btn.link:hover { color: #fff; box-shadow: inset 0 -2px 0 #8fa5c8; }
+.nav a[aria-current='page'], .nav a[aria-current='true'] { color: #fff; font-weight: 600; text-decoration: none; box-shadow: inset 0 -3px 0 var(--macron); }
+.lang { border: 1px solid #8fa5c8; border-radius: 6px; overflow: hidden; }
+.lang button { background: transparent; color: #fff; }
+.lang button + button { border-left-color: var(--navy-line); }
+.lang button[aria-pressed='true'] { background: #fff; color: var(--navy); font-weight: 600; }
+
+/* Words */
+h1 { font-weight: 700; letter-spacing: -0.03em; line-height: 1.08; }
+h2, h3, .drop-title, .issue-title, .panel-h { font-weight: 700; letter-spacing: -0.015em; }
+.eyebrow { font-family: var(--sans); text-transform: none; letter-spacing: 0; font-size: 16px; font-weight: 600; color: var(--navy); }
+.accent-light, .fact-label, .kpi-label, .stats dt { font-family: var(--sans); text-transform: none; letter-spacing: 0; font-size: 14px; }
+.num:is(h2 .num) { background: var(--navy); border: 0; border-radius: 50%; color: #fff; font-weight: 700; }
+
+/* Buttons and fields */
+.btn:not(.link), .btn-primary, .btn-secondary, .btn-danger { border-radius: 6px; font-weight: 600; }
+.btn.secondary, .btn-secondary { border-color: var(--navy); color: var(--navy); }
+.btn.secondary:hover, .btn-secondary:hover { background: var(--navy); border-color: var(--navy); color: #fff; }
+input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea, .card input[type='email'] { border-radius: 6px; }
+input[type='checkbox'], input[type='radio'] { accent-color: var(--accent); }
+
+/* Panels */
+.card:not(.dark), .plan, .saved, .now, .key-new, .setup, .account-panel, details.card { border: 0; border-radius: 14px; background: var(--tint); }
+.setup, .account-panel, .saved { padding: 20px 24px; }
+.card.dark, .flash, .banner, .notice, .flags, .error-summary, .result, .drop, .dropzone, fieldset:not(.formats), .ev, pre, .code { border-radius: 12px; }
+.card.dark { background: var(--navy); }
+.flash, .banner, .notice, .flags, .item, .checklist li { border-left-width: 5px; }
+.item { border-radius: 12px; }
+.item, .ev { box-shadow: 0 2px 10px rgba(19, 41, 75, 0.06); }
+.checklist li, .people-order li { border-radius: 8px; }
+.pill, .tag { border-radius: 6px; font-weight: 600; }
+.bubble { border-radius: 10px; font-weight: 600; }
+.chips button { border-radius: 6px; }
+.dropzone, .drop { background: var(--tint); border-color: #8fa5c8; }
+.dropzone.drag, .drop.over { background: #fdebe0; border-color: var(--accent); }
+.facts, .kpis, .stats { border: 0; border-radius: 14px; overflow: hidden; background: var(--tint); }
+.facts { border-top: 5px solid var(--navy); }
+.fact, .kpi, .stats > div { border-right-color: #c9d6ea; }
+.kpi { background: transparent; }
+.kpi[aria-checked='true'] { background: #fff; box-shadow: inset 0 0 0 2px #257de0; border-radius: 14px; }
+.kpi-value, .stats dd, .card .big, .fact-value { font-weight: 700; color: var(--navy); }
+.points li { border-left-color: var(--macron); }
+.report-head h1 { font-family: var(--sans); font-weight: 700; }
+.tabs [role='tab'][aria-selected='true'] { border-bottom-color: var(--macron); color: var(--navy); font-weight: 700; }
+.tabs { border-bottom-color: #b9c6da; }
+dialog { border: 0; border-radius: 14px; box-shadow: 0 30px 90px rgba(6, 16, 34, 0.5); }
+dialog::backdrop { background: rgba(8, 17, 34, 0.6); }
+.official summary, details > summary { font-weight: 600; }
+
+/* The start page of each tool: navy across the page, with the tool's 3D scene.
+   The shadow fills the sides; clip-path keeps it from covering what is above and below. */
+.hero { background: var(--navy); color: #fff; box-shadow: 0 0 0 100vmax var(--navy); clip-path: inset(0 -100vmax); }
+main > .hero, #view > .hero { margin-bottom: 0; }
+.hero h1 { margin: 0; font-size: clamp(36px, 4.6vw, 62px); line-height: 1.03; max-width: 14em; }
+.hero .eyebrow, .hero .eyebrow strong, .hero .lead, .hero > p, .hero .hero-text > p, .hero .hero-text li, .hero .muted, .hero .hint { color: var(--navy-text); }
+.hero .eyebrow { margin: 0 0 14px; }
+.hero .lead { max-width: 560px; font-size: clamp(18px, 1.5vw, 20px); }
+.hero-top { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+.hero-top + * { margin-top: 40px; }
+.hero .card, .hero .hero-form { background: #fff; color: var(--ink); border-radius: 14px; box-shadow: 0 24px 60px rgba(6, 16, 34, 0.35); }
+.hero .hero-form { margin-top: 28px; padding: 24px; max-width: 480px; }
+.hero .hero-form > :first-child { margin-top: 0; }
+.hero .hero-form form + form { margin-top: 16px; }
+.hero .hero-form .status:empty { display: none; }
+.hero .hero-form p { margin: 14px 0 0; }
+.hero .card .muted, .hero .hero-form .muted, .hero .hero-form .hint { color: var(--muted); }
+.hero .card :focus-visible, .hero .hero-form :focus-visible, .hero .dropzone :focus-visible { outline-color: var(--accent); }
+.hero .card { margin-top: 28px; max-width: 480px; }
+.hero .points { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 24px; }
+.hero .points li { color: var(--navy-text); }
+.hero .points strong { display: block; color: #fff; }
+.hero .dropzone { background: #fff; color: var(--ink); border-color: #8fa5c8; border-radius: 14px; margin-top: 32px; }
+.hero .dropzone.drag { background: #fdebe0; }
+.hero .dropzone .muted { color: var(--muted); }
+.hero .btn-secondary:not(.card *, .dropzone *) { background: transparent; border-color: #8fa5c8; color: #fff; }
+.hero .btn-secondary:not(.card *, .dropzone *):hover { background: #fff; color: var(--navy); }
+.hero > .error { color: #ffc9b8; }
+.hero.section, .hero.wrap { padding-top: 40px; padding-bottom: 56px; }
+main.wrap:has(.hero) { padding-top: 0; }
+main.wrap:has(#view .hero) { padding-bottom: 0; }
+main.wrap:has(#view .hero) > .eyebrow { display: none; }
+main:has(.hero:not([hidden], .part)) { background: var(--navy); box-shadow: 0 0 0 100vmax var(--navy); clip-path: inset(0 -100vmax); }
+#view > .hero { padding: 40px 0 56px; }
+.hero.part { padding: 28px 0 56px; }
+main:has(.hero:not([hidden], .part)) + .site-footer { margin-top: 0; border-top: 1px solid var(--navy-line); }
+@media (max-width: 860px) {
+  .hero-top { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .hero .scene { max-width: 440px; margin: 0 auto; }
+}
+
+/* Waiting: the logo's bar turns over in 3D instead of a plain circle */
+.spinner { width: 54px; height: 21px; margin: 20px 0; border: 0; border-radius: 0; background: var(--macron); transform: rotate(-35deg); animation: none; }
+
+/* Movement: only position and size change, never colour or fading, so text is readable at every moment */
+@media (prefers-reduced-motion: no-preference) {
+  .spinner { animation: bar-turn 1.3s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+  @keyframes bar-turn { from { transform: perspective(240px) rotate(-35deg) rotateX(0); } to { transform: perspective(240px) rotate(-35deg) rotateX(360deg); } }
+  .btn:not(.link), .btn-primary, .btn-secondary, .btn-danger { transition: background-color 0.15s, color 0.15s, scale 0.1s; }
+  .btn:not(.link):active, .btn-primary:active, .btn-secondary:active, .btn-danger:active { scale: 0.97; }
+  .dropzone, .drop { transition: background-color 0.15s, transform 0.25s ease-out, box-shadow 0.25s; }
+  .dropzone.drag, .drop.over { transform: perspective(1000px) rotateX(5deg) translateY(-6px); box-shadow: 0 26px 40px rgba(19, 41, 75, 0.2); }
+  .flash:not([hidden]), .banner:not([hidden]), .key-new, .result:not([hidden]) { animation: arrive 0.3s ease-out; }
+  @keyframes arrive { from { translate: 0 -10px; } }
+  dialog[open] { animation: lift-in 0.25s ease-out; }
+  @keyframes lift-in { from { transform: perspective(900px) translateY(24px) rotateX(-12deg); } }
+  progress::-webkit-progress-value { transition: width 0.4s ease-out; }
+}
+@media print { .site-header { background: none; color: #000; } .site-header a { color: #000; } }
+@media (forced-colors: active) { .btn, .btn-primary, .btn-secondary, .card, .facts, .kpis, .stats { border: 1px solid ButtonBorder; } .spinner { background: CanvasText; } }
