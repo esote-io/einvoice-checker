@@ -4,7 +4,7 @@ export const LANGS: Lang[] = ['en', 'de', 'fr'];
 
 const en = {
   htmlTitle: 'Free e-invoice checker: XRechnung, ZUGFeRD, Factur-X | ESOTE',
-  eyebrow: 'Tool 01 / E-invoice checker · Free',
+  eyebrow: 'E-invoice checker · Free',
   h1: 'Check an e-invoice before you send it.',
   lead: 'Drop a PDF or XML invoice. We check it against the official German and French e-invoice rules and explain every problem in plain words. The check runs in your browser, so the file never leaves your computer.',
   dropTitle: 'Drop an invoice here',
@@ -81,7 +81,7 @@ type Strings = typeof en;
 
 const de: Strings = {
   htmlTitle: 'Kostenloser E-Rechnungs-Prüfer: XRechnung, ZUGFeRD, Factur-X | ESOTE',
-  eyebrow: 'Tool 01 / E-Rechnung prüfen · Kostenlos',
+  eyebrow: 'E-Rechnung prüfen · Kostenlos',
   h1: 'E-Rechnung prüfen, bevor Sie sie versenden.',
   lead: 'Legen Sie eine PDF- oder XML-Rechnung ab. Wir prüfen sie gegen die offiziellen deutschen und französischen Regeln und erklären jeden Fehler verständlich. Die Prüfung läuft in Ihrem Browser; die Datei verlässt Ihren Computer nicht.',
   dropTitle: 'Rechnung hier ablegen',
@@ -156,7 +156,7 @@ const de: Strings = {
 
 const fr: Strings = {
   htmlTitle: 'Vérificateur gratuit de factures électroniques : Factur-X, UBL, CII | ESOTE',
-  eyebrow: 'Outil 01 / Vérifier une facture électronique · Gratuit',
+  eyebrow: 'Vérifier une facture électronique · Gratuit',
   h1: 'Vérifiez une facture électronique avant de l’envoyer.',
   lead: 'Déposez une facture PDF ou XML. Nous la vérifions selon les règles officielles françaises et allemandes et expliquons chaque problème simplement. La vérification se fait dans votre navigateur : le fichier ne quitte pas votre ordinateur.',
   dropTitle: 'Déposez une facture ici',

@@ -1,11 +1,17 @@
 import '@fontsource/ibm-plex-sans/400.css';
 import '@fontsource/ibm-plex-sans/500.css';
 import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-sans/700.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import './style.css';
+import './ui/theme.css';
+import './ui/scene.css';
+import { mountScenes } from './ui/scene.js';
 import { explain } from '@esote/einvoice-core/explain';
 import type { Issue, Lang, Report } from '@esote/einvoice-core/types';
 import { STRINGS, LANGS, pickLang, fmt, amount, invoiceLine } from './i18n';
+
+mountScenes();
 const buildReportPdf = async (r: Report, l: Lang) => (await import('./report-pdf')).buildReportPdf(r, l);
 
 const MAX_BYTES = 25 * 1024 * 1024;
