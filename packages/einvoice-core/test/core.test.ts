@@ -257,6 +257,8 @@ describe('audit 2026-12-26: explanations name the field the rule asks for (H5)',
     expect(city.plain).not.toMatch(/übermittelt/);
     const dt = ex('BR-DE-10', '[BR-DE-10] Das Element "Deliver to city" (BT-77) muss übermittelt werden, wenn die Gruppe "DELIVER TO ADDRESS" (BG-15) übermittelt wird.');
     expect(dt.title.toLowerCase()).toContain('city');
+    expect(dt.title).toBe('Missing: deliver-to city');
+    expect(ex('BR-DE-11', '[BR-DE-11] Das Element "Deliver to post code" (BT-78) muss übermittelt werden, wenn die Gruppe "DELIVER TO ADDRESS" (BG-15) übermittelt wird.', 'fr').title).toBe('Manquant : code postal de livraison');
   });
 });
 

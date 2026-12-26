@@ -333,7 +333,8 @@ function requiredTerm(message: string, lang: Lang): string | null {
   const found = [...message.matchAll(TERM_RE)].map((m) => ({
     at: m.index!,
     id: (m[2] ?? m[4])!,
-    label: (m[1] ?? m[3] ?? '').replace(/^.*\b(?:contain|have|has)\s+/i, '').replace(/["“”]/g, '').replace(/^(Each|Every|An?|The|the)\s+/, '').trim(),
+    // A quoted name is the term itself ('Das Element "Deliver to city" (BT-77)': Deliver to city).
+    label: (/["“]([^"“”]+)["”]/.exec(m[1] ?? '')?.[1] ?? m[1] ?? m[3] ?? '').replace(/^.*\b(?:contain|have|has)\s+/i, '').replace(/["“”]/g, '').replace(/^(Each|Every|An?|The|the)\s+/, '').trim(),
   }));
   if (!found.length) {
     const id = /\b(B[TG]-\d+)\b/.exec(message)?.[1];
