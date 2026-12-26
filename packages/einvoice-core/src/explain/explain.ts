@@ -8,6 +8,7 @@
  */
 import type { Issue } from '../validate.js';
 import { termName, type Lang } from './terms.js';
+import { DE_RULES } from './de-rules.js';
 
 export interface Explanation {
   title: string;
@@ -295,6 +296,11 @@ const GENERIC = {
     plain: { en: 'A field is in the wrong place, appears too often or has a value of the wrong type. Receiving systems reject such files before reading them.', de: 'Ein Feld steht an falscher Stelle, kommt zu oft vor oder hat einen falschen Werttyp. Empfänger lehnen solche Dateien sofort ab.', fr: 'Un champ est mal placé, répété ou d’un type incorrect. Les destinataires rejettent ces fichiers immédiatement.' },
     fix: { en: 'This is usually a software bug. Send this report to your software vendor.', de: 'Meist ein Softwarefehler. Senden Sie diesen Bericht an den Hersteller.', fr: 'C’est généralement un défaut du logiciel. Transmettez ce rapport à l’éditeur.' },
   },
+  check: {
+    title: { en: 'Check the {term}', de: 'Bitte prüfen: {term}', fr: 'À vérifier : {term}' },
+    plain: { en: '{official}', de: '{official}', fr: '{official}' },
+    fix: FIX_IN_SOFTWARE,
+  },
   other: {
     title: { en: 'Rule {id} not met', de: 'Regel {id} nicht erfüllt', fr: 'Règle {id} non respectée' },
     plain: { en: '{official}', de: '{official}', fr: '{official}' },
@@ -308,13 +314,32 @@ function cleanOfficial(message: string): string {
   return message.replace(/^\[[^\]]+\]\s*-?\s*/, '').replace(/\s+/g, ' ').trim();
 }
 
-function firstTerm(message: string, lang: Lang): string | null {
-  const m = /([A-Za-z][A-Za-z ’'\-/"“”]*?)\s*\((B[TG]-\d+)\)/.exec(message);
-  if (!m) {
+const TERM_RE = /([A-Za-z][A-Za-z ’'\-/"“”]*?)\s*\((B[TG]-\d+)\)|"([^"]+)"\s+(B[TG]-\d+)\b/g;
+const NEEDS_AFTER = /\b(shall|must|should)\s+(contain|have)\b/i;
+const NEEDS_BEFORE = /\b(shall be present|shall be provided|MUST be provided|is mandatory|muss übermittelt werden|muss .* übermittelt werden|soll .* enthalten)\b/i;
+
+/**
+ * The business term the rule is about. A rule often names several terms
+ * ("Each Invoice line (BG-25) shall contain the Item name (BT-153)"): the one
+ * it asks for comes after "shall contain", or right before "shall be present".
+ */
+function requiredTerm(message: string, lang: Lang): string | null {
+  const found = [...message.matchAll(TERM_RE)].map((m) => ({
+    at: m.index!,
+    id: (m[2] ?? m[4])!,
+    label: (m[1] ?? m[3] ?? '').replace(/^.*\b(?:contain|have|has)\s+/i, '').replace(/["“”]/g, '').replace(/^(Each|Every|An?|The|the)\s+/, '').trim(),
+  }));
+  if (!found.length) {
     const id = /\b(B[TG]-\d+)\b/.exec(message)?.[1];
     return id ? termName(id, lang) : null;
   }
-  return termName(m[2]!, lang, m[1]!.replace(/["“”]/g, '').trim());
+  const after = NEEDS_AFTER.exec(message);
+  const before = after ? null : NEEDS_BEFORE.exec(message);
+  const pickT =
+    (after && found.find((f) => f.at >= after.index)) ||
+    (before && found.filter((f) => f.at < before.index).pop()) ||
+    found[0]!;
+  return termName(pickT.id, lang, pickT.label || undefined);
 }
 
 function fill(s: string, vars: Record<string, string>): string {
@@ -348,7 +373,9 @@ export function explain(issue: Issue, lang: Lang): Explanation {
   const curated = CURATED[issue.id];
   if (curated) return pick(curated);
 
-  const term = firstTerm(issue.message, lang) ?? '';
+  const term = requiredTerm(issue.message, lang) ?? '';
+  const de = DE_RULES[issue.id];
+  if (de) return pick(de);
   const id = issue.id;
   if (/^BR-DEC-/.test(id)) return pick(GENERIC.decimals, { term });
   if (/^BR-CO-/.test(id) && /=/.test(issue.message)) return pick(GENERIC.calculation, { term });
@@ -356,5 +383,6 @@ export function explain(issue: Issue, lang: Lang): Explanation {
   if (/^BR-CL-/.test(id) && term) return pick(GENERIC.code, { term });
   if (term && /\b(shall (have|contain)|must (have|contain)|muss übermittelt werden|shall be present|MUST be provided|is mandatory)\b/i.test(issue.message))
     return pick(GENERIC.missing, { term });
+  if (term) return pick(GENERIC.check, { term, official });
   return pick(GENERIC.other, { id, official });
 }

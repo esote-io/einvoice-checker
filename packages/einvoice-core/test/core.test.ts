@@ -234,3 +234,28 @@ describe('character encoding', () => {
     expect(explain(r.issues.find((i) => i.id === 'FILE-XML-ENCODING')!, 'de').title).toContain('Zeichen');
   });
 });
+
+describe('audit 2026-12-26: explanations name the field the rule asks for (H5)', () => {
+  const ex = (id: string, message: string, lang: 'en' | 'de' | 'fr' = 'en') => explain({ source: 'rules', id, severity: 'error', message }, lang);
+  it('names the asked-for field, not the first one in the rule', () => {
+    expect(ex('BR-25', '[BR-25]-Each Invoice line (BG-25) shall contain the Item name (BT-153).').title.toLowerCase()).toContain('item name');
+    expect(ex('BR-26', '[BR-26]-Each Invoice line (BG-25) shall contain the Item net price (BT-146).').title.toLowerCase()).toContain('price');
+    expect(ex('BR-22', '[BR-22]-Each Invoice line (BG-25) shall have an Invoiced quantity (BT-129).').title.toLowerCase()).toContain('quantity');
+    expect(ex('BR-61', '[BR-61]-If the Payment means type code (BT-81) means SEPA credit transfer, Local credit transfer or Non-SEPA international credit transfer, the Payment account identifier (BT-84) shall be present.').title).not.toMatch(/means.*code/i);
+    expect(ex('BR-36', '[BR-36]-Each Document level charge (BG-21) shall have a Document level charge amount (BT-99).').title).not.toContain('Each');
+  });
+  it('explains the VAT prefix and due date rules', () => {
+    expect(ex('BR-CO-09', '[BR-CO-09]-The Seller VAT identifier (BT-31) … shall have a prefix').title).toMatch(/country prefix/);
+    expect(ex('BR-CO-25', '[BR-CO-25]-In case the Amount due for payment (BT-115) is positive, either the Payment due date (BT-9) or the Payment terms (BT-20) shall be present.').title).toMatch(/due date/i);
+  });
+  it('gives English and French text for the German-only XRechnung rules', () => {
+    const m = '[BR-DE-19] "Payment account identifier" (BT-84) soll eine korrekte IBAN enthalten, wenn in "Payment means type code" (BT-81) mit dem Code 58 SEPA als Zahlungsmittel gefordert wird.';
+    expect(ex('BR-DE-19', m).title).toBe('The IBAN isn’t valid');
+    expect(ex('BR-DE-19', m, 'fr').title).toBe('L’IBAN n’est pas valide');
+    const city = ex('BR-DE-3', '[BR-DE-3] Das Element "Seller city" (BT-37) muss übermittelt werden.');
+    expect(city.title.startsWith('Missing:')).toBe(true);
+    expect(city.plain).not.toMatch(/übermittelt/);
+    const dt = ex('BR-DE-10', '[BR-DE-10] Das Element "Deliver to city" (BT-77) muss übermittelt werden, wenn die Gruppe "DELIVER TO ADDRESS" (BG-15) übermittelt wird.');
+    expect(dt.title.toLowerCase()).toContain('city');
+  });
+});
