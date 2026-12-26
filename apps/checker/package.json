@@ -9,7 +9,7 @@
     "build": "node scripts/copy-rules.mjs && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p .",
-    "test": "vitest run"
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@cantoo/pdf-lib": "^2.11.1",
