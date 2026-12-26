@@ -21,6 +21,7 @@ const en = {
     valid: 'This e-invoice passes the official checks.',
     'valid-with-warnings': 'This e-invoice passes, with {n} {n:warning|warnings} worth a look.',
     incomplete: 'Not fully checked: {n} {n:rule|rules} couldn’t run on this file. The rest found no errors.',
+    unknownProfile: 'Profile not recognised: only the general EN 16931 rules were checked, and they found no errors.',
     invalid: 'This e-invoice would be rejected: {n} {n:problem|problems}.',
     'no-invoice-data': 'This file isn’t an e-invoice yet.',
   },
@@ -65,7 +66,7 @@ const en = {
   privacyFoot: 'This check explains why invoices get rejected. It is not tax or legal advice, and it does not send invoices anywhere.',
   codeLink: 'Read the checker’s code on GitHub',
   licencesLink: 'Licences and notices',
-  enNotice: 'This tool applies EN 16931-1:2017+A1:2019. Rules: CEN validation artefacts 1.3.17 (EUPL-1.2), KoSIT XRechnung Schematron 2.6.0, Factur-X 1.10 / ZUGFeRD 2.6 (Apache-2.0). ZUGFeRD, Factur-X, XRechnung and Peppol are names of their owners; we are not affiliated with or certified by them.',
+  enNotice: 'This tool applies EN 16931-1:2017+A1:2019. Rules: CEN validation artefacts 1.3.17 (EUPL-1.2), KoSIT XRechnung Schematron 2.6.0, Factur-X 1.10 / ZUGFeRD 2.6, French BR-FR rules 1.4.0.04 by FNFE-MPE (Apache-2.0). ZUGFeRD, Factur-X, XRechnung and Peppol are names of their owners; we are not affiliated with or certified by them.',
   nav: { tools: 'Tools', pricing: 'Pricing', signIn: 'Sign in' },
   language: 'Language',
   evidence: 'The invoice says {found}; from its other amounts it should be {expected}.',
@@ -78,7 +79,7 @@ const en = {
   sampleFailed: 'The sample couldn’t be loaded. Check your connection and try again.',
 };
 
-type Strings = typeof en;
+export type Strings = typeof en;
 
 const de: Strings = {
   htmlTitle: 'Kostenloser E-Rechnungs-Prüfer: XRechnung, ZUGFeRD, Factur-X | ESOTE',
@@ -99,6 +100,7 @@ const de: Strings = {
     valid: 'Diese E-Rechnung besteht die offiziellen Prüfungen.',
     'valid-with-warnings': 'Diese E-Rechnung besteht, mit {n} {n:Hinweis|Hinweisen}.',
     incomplete: 'Nicht vollständig geprüft: {n} {n:Regel konnte|Regeln konnten} für diese Datei nicht laufen. Die übrigen fanden keine Fehler.',
+    unknownProfile: 'Profil nicht erkannt: Geprüft wurden nur die allgemeinen EN-16931-Regeln, und sie fanden keine Fehler.',
     invalid: 'Diese E-Rechnung würde abgelehnt: {n} Fehler.',
     'no-invoice-data': 'Diese Datei ist noch keine E-Rechnung.',
   },
@@ -143,7 +145,7 @@ const de: Strings = {
   privacyFoot: 'Diese Prüfung erklärt Ablehnungsgründe. Sie ist keine Steuer- oder Rechtsberatung und versendet keine Rechnungen.',
   codeLink: 'Quellcode auf GitHub',
   licencesLink: 'Lizenzen und Hinweise',
-  enNotice: 'Dieses Werkzeug wendet EN 16931-1:2017+A1:2019 an. Regeln: CEN-Validierungsartefakte 1.3.17 (EUPL-1.2), KoSIT-XRechnung-Schematron 2.6.0, Factur-X 1.10 / ZUGFeRD 2.6 (Apache-2.0). ZUGFeRD, Factur-X, XRechnung und Peppol sind Namen ihrer Inhaber; wir sind mit ihnen nicht verbunden und nicht von ihnen zertifiziert.',
+  enNotice: 'Dieses Werkzeug wendet EN 16931-1:2017+A1:2019 an. Regeln: CEN-Validierungsartefakte 1.3.17 (EUPL-1.2), KoSIT-XRechnung-Schematron 2.6.0, Factur-X 1.10 / ZUGFeRD 2.6, französische BR-FR-Regeln 1.4.0.04 von FNFE-MPE (Apache-2.0). ZUGFeRD, Factur-X, XRechnung und Peppol sind Namen ihrer Inhaber; wir sind mit ihnen nicht verbunden und nicht von ihnen zertifiziert.',
   nav: { tools: 'Tools', pricing: 'Preise', signIn: 'Anmelden' },
   language: 'Sprache',
   evidence: 'Die Rechnung nennt {found}; aus den übrigen Beträgen ergibt sich {expected}.',
@@ -175,6 +177,7 @@ const fr: Strings = {
     valid: 'Cette facture électronique passe les contrôles officiels.',
     'valid-with-warnings': 'Cette facture passe, avec {n} {n:avertissement|avertissements}.',
     incomplete: 'Vérification incomplète : {n} {n:règle n’a|règles n’ont} pas pu s’exécuter sur ce fichier. Les autres n’ont trouvé aucune erreur.',
+    unknownProfile: 'Profil non reconnu : seules les règles générales EN 16931 ont été vérifiées, sans erreur.',
     invalid: 'Cette facture serait rejetée : {n} {n:problème|problèmes}.',
     'no-invoice-data': 'Ce fichier n’est pas encore une facture électronique.',
   },
@@ -219,7 +222,7 @@ const fr: Strings = {
   privacyFoot: 'Ce contrôle explique les motifs de rejet. Ce n’est pas un conseil fiscal ou juridique, et aucune facture n’est transmise.',
   codeLink: 'Code source sur GitHub',
   licencesLink: 'Licences et mentions',
-  enNotice: 'Cet outil applique la norme EN 16931-1:2017+A1:2019. Règles : artefacts de validation CEN 1.3.17 (EUPL-1.2), Schematron KoSIT XRechnung 2.6.0, Factur-X 1.10 / ZUGFeRD 2.6 (Apache-2.0). ZUGFeRD, Factur-X, XRechnung et Peppol appartiennent à leurs titulaires ; nous ne sommes ni affiliés ni certifiés par eux.',
+  enNotice: 'Cet outil applique la norme EN 16931-1:2017+A1:2019. Règles : artefacts de validation CEN 1.3.17 (EUPL-1.2), Schematron KoSIT XRechnung 2.6.0, Factur-X 1.10 / ZUGFeRD 2.6, règles françaises BR-FR 1.4.0.04 de la FNFE-MPE (Apache-2.0). ZUGFeRD, Factur-X, XRechnung et Peppol appartiennent à leurs titulaires ; nous ne sommes ni affiliés ni certifiés par eux.',
   nav: { tools: 'Outils', pricing: 'Tarifs', signIn: 'Connexion' },
   language: 'Langue',
   evidence: 'La facture indique {found} ; d’après ses autres montants, ce devrait être {expected}.',

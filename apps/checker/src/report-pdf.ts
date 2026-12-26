@@ -3,6 +3,7 @@ import { PDFDocument, StandardFonts, degrees, rgb, type PDFFont, type PDFPage } 
 import { explain } from '@esote/einvoice-core/explain';
 import type { Lang, Report } from '@esote/einvoice-core/types';
 import { STRINGS, fmt, amount, invoiceLine } from './i18n';
+import { headline } from './headline';
 
 const INK = rgb(0.086, 0.094, 0.102);
 const MARK = rgb(0xe8 / 255, 0x59 / 255, 0x0c / 255);
@@ -98,11 +99,8 @@ export async function buildReportPdf(r: Report, lang: Lang): Promise<Uint8Array>
     page.drawRectangle({ x: eX + 0.18 * size, y: base + 0.8 * size, width: 0.36 * size, height: 0.14 * size, color: MARK, rotate: degrees(35) });
     y -= size + 4 + 6;
   }
-  const nErr = r.issues.filter((i) => i.severity === 'error').length;
-  const nWarn = r.issues.filter((i) => i.severity === 'warning').length;
   const tone = r.verdict === 'invalid' || r.verdict === 'no-invoice-data' ? RED : r.verdict === 'valid-with-warnings' ? AMBER : GREEN;
-  const incomplete = r.verdict === 'valid-with-warnings' && r.skippedRules.length > 0;
-  text(incomplete ? fmt(t.verdict.incomplete, { n: r.skippedRules.length }) : fmt(t.verdict[r.verdict], { n: r.verdict === 'invalid' ? nErr : nWarn }), bold, 18, tone, 0, 6);
+  text(headline(t, r), bold, 18, tone, 0, 6);
   const when = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date());
   text(`${fmt(t.summaryFile, { file: r.fileName })}  ${fmt(t.checkedAt, { when })}`.replace(/[\u00a0\u202f]/g, ' '), regular, 10, MUTED);
   const inv = invoiceLine(t, r.summary, lang);

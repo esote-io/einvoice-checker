@@ -74,7 +74,31 @@ function compileFunction(el: Element): string {
     return `$${c.getAttribute('name')}${pas ? ` as ${pas}` : ''}`;
   });
   const body = compileConstructor(kids.filter((c) => !isParam(c)), `xsl:function ${name}`);
-  return `declare function ${name}(${params.join(', ')})${as ? ` as ${as}` : ''} { ${body} };`;
+  return unprefixLocals(el, `declare function ${name}(${params.join(', ')})${as ? ` as ${as}` : ''} { ${body} };`);
+}
+
+/**
+ * fontoxpath can't bind a prefixed name in a let ("let $custom:codes := ..."), which the French
+ * rules use inside their functions. Those names are local to the function, so rename them
+ * ($custom:codes becomes $custom_codes) in its declaration.
+ */
+function unprefixLocals(fn: Element, code: string): string {
+  const names = new Set<string>();
+  const walk = (e: Element) => {
+    for (const c of elementChildren(e)) {
+      if (c.namespaceURI === XSL && (c.localName === 'variable' || c.localName === 'param')) {
+        const n = c.getAttribute('name') ?? '';
+        if (n.includes(':')) names.add(n);
+      }
+      walk(c);
+    }
+  };
+  walk(fn);
+  for (const n of names) {
+    const escaped = n.replace(/[.\-]/g, (m) => `\\${m}`);
+    code = code.replace(new RegExp(`\\$${escaped}(?![\\w.\\-])`, 'g'), `$${n.replace(':', '_')}`);
+  }
+  return code;
 }
 
 /**

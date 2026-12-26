@@ -9,6 +9,7 @@
 import type { Issue } from '../validate.js';
 import { termName, type Lang } from './terms.js';
 import { DE_RULES } from './de-rules.js';
+import { FR_GENERIC, FR_RULES, frRuleKey } from './fr-rules.js';
 
 export interface Explanation {
   title: string;
@@ -258,9 +259,14 @@ const NOTES: Record<string, Curated> = {
     plain: { en: 'We checked the EN 16931 rules that Peppol builds on. Peppol-specific and country rules aren’t included yet.', de: 'Geprüft wurden die EN-16931-Regeln, auf denen Peppol aufbaut, noch nicht die Peppol-spezifischen Regeln.', fr: 'Nous avons vérifié les règles EN 16931 ; les règles spécifiques Peppol ne sont pas encore incluses.' },
     fix: { en: 'Your Peppol access point also checks the Peppol and country rules, so it may still report errors we can’t see here.', de: 'Ihr Peppol-Zugangspunkt prüft zusätzlich die Peppol- und Länderregeln und kann daher weitere Fehler melden.', fr: 'Votre point d’accès Peppol vérifie aussi les règles Peppol et nationales ; il peut signaler d’autres erreurs.' },
   },
+  'note.frenchRules': {
+    title: { en: 'French e-invoicing rules checked too', de: 'Auch die französischen E-Rechnungsregeln geprüft', fr: 'Règles françaises de facturation électronique vérifiées' },
+    plain: { en: 'Seller and buyer are in France, so we also checked the French BR-FR rules (FNFE-MPE, version 1.4.0.04) that platforms apply to domestic invoices.', de: 'Verkäufer und Käufer sitzen in Frankreich, daher haben wir auch die französischen BR-FR-Regeln (FNFE-MPE 1.4.0.04) geprüft.', fr: 'Vendeur et acheteur sont en France : nous avons aussi vérifié les règles BR-FR (FNFE-MPE 1.4.0.04) appliquées par les plateformes.' },
+    fix: { en: 'Nothing to do unless a BR-FR rule is listed.', de: 'Nichts zu tun, sofern keine BR-FR-Regel aufgeführt ist.', fr: 'Rien à faire si aucune règle BR-FR n’est listée.' },
+  },
   'note.unknownSpecification': {
     title: { en: 'Unknown profile', de: 'Unbekanntes Profil', fr: 'Profil inconnu' },
-    plain: { en: 'The specification identifier isn’t one we recognise, so we checked the general EN 16931 rules only.', de: 'Die Spezifikationskennung ist unbekannt; geprüft wurden nur die allgemeinen EN-16931-Regeln.', fr: 'L’identifiant de spécification est inconnu ; seules les règles EN 16931 générales ont été vérifiées.' },
+    plain: { en: 'The specification identifier isn’t one we recognise, so we checked the general EN 16931 rules only. A receiver that expects a known profile may reject the file.', de: 'Die Spezifikationskennung ist unbekannt; geprüft wurden nur die allgemeinen EN-16931-Regeln.', fr: 'L’identifiant de spécification est inconnu ; seules les règles EN 16931 générales ont été vérifiées.' },
     fix: { en: 'Check the profile setting in your software.', de: 'Prüfen Sie die Profileinstellung Ihrer Software.', fr: 'Vérifiez le profil choisi dans votre logiciel.' },
   },
 };
@@ -377,6 +383,8 @@ export function explain(issue: Issue, lang: Lang): Explanation {
   const de = DE_RULES[issue.id];
   if (de) return pick(de);
   const id = issue.id;
+  const fr = frRuleKey(id);
+  if (fr) return pick(FR_RULES[fr] ?? FR_GENERIC, { id: fr, official, note: /\b(PMT|PMD|AAB)\b/.exec(issue.message)?.[1] ?? 'PMT, PMD, AAB' });
   if (/^BR-DEC-/.test(id)) return pick(GENERIC.decimals, { term });
   if (/^BR-CO-/.test(id) && /=/.test(issue.message)) return pick(GENERIC.calculation, { term });
   if (VAT_PREFIX.test(id)) return pick(GENERIC.vat);

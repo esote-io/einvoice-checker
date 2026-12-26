@@ -3,7 +3,7 @@
  * PDF → embedded XML + container checks; XML → profile → schema → business rules.
  */
 import { evidenceFor, invoiceSummary, type Evidence, type InvoiceSummary } from './evidence.js';
-import { detectProfile, detectSyntax, RULE_SETS, SCHEMAS, type Profile, type RuleSetId, type SchemaId } from './catalog.js';
+import { detectProfile, detectSyntax, RULE_SETS, SCHEMAS, type Profile, type RuleSetId, type SchemaId, type Syntax } from './catalog.js';
 import { readPdf, findInvoiceFile, PdfReadError, type PdfFacts } from './pdf.js';
 import { prepare, runRuleSet, type PreparedRuleSet } from './schematron/runtime.js';
 import type { CompiledRuleSet, Finding } from './schematron/types.js';
@@ -122,6 +122,7 @@ function attachmentIssues(facts: PdfFacts, att: { name: string; relationship: st
 }
 
 const NOTE_SEVERITY: Record<string, Severity> = {
+  'note.unknownSpecification': 'warning',
   'note.xrechnungOutdated': 'warning',
   'note.facturxOldId': 'warning',
   'note.peppolCoreOnly': 'warning',
@@ -192,6 +193,20 @@ function elementText(doc: { documentElement: unknown }, path: string[]): string 
     el = (Array.from(el.children).find((c) => c.localName === name) as typeof el) ?? null;
   }
   return ((el as { textContent?: string } | null)?.textContent ?? '').trim();
+}
+
+/**
+ * French e-invoicing (from September 2026 for receiving, 2027 for small sellers) covers sales between
+ * businesses established in France. Those invoices must also pass the BR-FR rules (Flux 2).
+ */
+export function isFrenchDomestic(syntax: Syntax, doc: { documentElement: unknown }): boolean {
+  const country =
+    syntax === 'CII'
+      ? (party: string) => elementText(doc, ['SupplyChainTradeTransaction', 'ApplicableHeaderTradeAgreement', party, 'PostalTradeAddress', 'CountryID'])
+      : (party: string) => elementText(doc, [party, 'Party', 'PostalAddress', 'Country', 'IdentificationCode']);
+  const seller = country(syntax === 'CII' ? 'SellerTradeParty' : 'AccountingSupplierParty').toUpperCase();
+  const buyer = country(syntax === 'CII' ? 'BuyerTradeParty' : 'AccountingCustomerParty').toUpperCase();
+  return seller === 'FR' && (buyer === 'FR' || buyer === '');
 }
 
 export async function validateFile(env: Env, fileName: string, bytes: Uint8Array): Promise<Report> {
@@ -315,6 +330,10 @@ export async function validateFile(env: Env, fileName: string, bytes: Uint8Array
       ? elementText(doc, ['ExchangedDocumentContext', 'GuidelineSpecifiedDocumentContextParameter', 'ID'])
       : elementText(doc, ['CustomizationID']);
   const profile = detectProfile(syntax, specId, fromPdf);
+  if (isFrenchDomestic(syntax, doc)) {
+    profile.ruleSets.push(syntax === 'CII' ? 'fr-cii' : 'fr-ubl');
+    profile.notes.push('note.frenchRules');
+  }
   report.profile = profile;
   report.summary = invoiceSummary(syntax, doc);
   for (const n of profile.notes) report.issues.push({ source: 'file', id: n.replace('note.', 'NOTE-').toUpperCase(), severity: NOTE_SEVERITY[n] ?? 'info', message: n });

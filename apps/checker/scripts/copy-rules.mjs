@@ -12,7 +12,7 @@ cpSync(new URL('../../../LICENSE', import.meta.url), new URL('LICENSE-ESOTE-MIT.
 cpSync(new URL('../../../THIRD-PARTY-NOTICES.md', import.meta.url), new URL('THIRD-PARTY-NOTICES.md', lic));
 const art = new URL('artefacts/', core);
 for (const dir of readdirSync(art)) {
-  for (const f of ['LICENSE', 'LICENSE.txt', 'NOTICE.md', 'NOTICE.txt']) {
+  for (const f of ['LICENSE', 'LICENSE.txt', 'NOTICE', 'NOTICE.md', 'NOTICE.txt']) {
     const src = new URL(`${dir}/${f}`, art);
     if (existsSync(src)) cpSync(src, new URL(`${dir}-${f.replace(/\.(txt|md)$/, '')}.txt`, lic));
   }

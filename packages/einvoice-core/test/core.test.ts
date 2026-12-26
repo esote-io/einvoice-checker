@@ -259,3 +259,48 @@ describe('audit 2026-12-26: explanations name the field the rule asks for (H5)',
     expect(dt.title.toLowerCase()).toContain('city');
   });
 });
+
+describe('audit 2026-12-26: French e-invoicing rules (C4, H1)', () => {
+  const ids = (r: Awaited<ReturnType<typeof validateFile>>) => r.issues.filter((i) => i.severity === 'error').map((i) => i.id);
+  it('turns the published XSLT back into Schematron with every assert and report', () => {
+    const dir = fileURLToPath(new URL('../artefacts/fr-ctc-1.4.0.04/', import.meta.url));
+    for (const s of ['CII', 'UBL']) {
+      const xslt = readFileSync(`${dir}xslt/20260903_BR-FR-Flux2-Schematron-${s}_V1.4.0.04.xslt`, 'utf8');
+      const sch = readFileSync(`${dir}BR-FR-Flux2-${s}.sch`, 'utf8');
+      const want = (xslt.match(/<svrl:(failed-assert|successful-report)\b/g) ?? []).length;
+      expect(want).toBeGreaterThan(150);
+      expect((sch.match(/<(assert|report) test=/g) ?? []).length).toBe(want);
+    }
+  });
+  it('runs every French rule on a French invoice, CII and UBL', async () => {
+    for (const f of ['fr-b2b.xml', 'fr-b2b-ubl.xml']) {
+      const r = await validateFile(env, f, fixture(f));
+      expect(r.profile?.ruleSets.some((s) => s.startsWith('fr-'))).toBe(true);
+      expect(r.skippedRules).toEqual([]);
+      expect(r.verdict).toBe('valid');
+      expect(r.issues.some((i) => i.id === 'NOTE-FRENCHRULES')).toBe(true);
+    }
+  });
+  it('reports the missing French mentions and explains them in English', async () => {
+    const r = await validateFile(env, 'x.xml', fixture('fr-b2b-missing-mentions.xml'));
+    expect(ids(r)).toEqual(expect.arrayContaining(['BR-FR-05_BT-22_PMT', 'BR-FR-05_BT-22_PMD', 'BR-FR-05_BT-22_AAB', 'BR-FR-08_BT-23', 'BR-FR-12_BT-49']));
+    const pmt = r.issues.find((i) => i.id === 'BR-FR-05_BT-22_PMT')!;
+    expect(explain(pmt, 'en').title).toBe('Mandatory French invoice note PMT is missing or repeated');
+    expect(explain(pmt, 'en').official).toMatch(/PMT/);
+    expect(explain({ source: 'rules', id: 'BR-FR-CO-07_BT-9', severity: 'error', message: 'BR-FR-CO-07/BT-9 : …' }, 'en').title).toBe('French rule BR-FR-CO-07 not met');
+  });
+  it('leaves invoices that are not French domestic alone', async () => {
+    const r = await validateFile(env, 'esote-sample-valid.xml', fixture('esote-sample-valid.xml'));
+    expect(r.profile?.ruleSets.some((s) => s.startsWith('fr-'))).toBe(false);
+    const toGermany = new TextDecoder().decode(fixture('fr-b2b.xml')).replace(/(<ram:BuyerTradeParty>[\s\S]*?<ram:CountryID>)FR/, '$1DE');
+    const r2 = await validateFile(env, 'x.xml', new TextEncoder().encode(toGermany));
+    expect(r2.profile?.ruleSets.some((s) => s.startsWith('fr-'))).toBe(false);
+  });
+  it('makes an unknown profile a warning, so it never reads as a plain pass', async () => {
+    const xml = new TextDecoder().decode(fixture('esote-sample-valid.xml')).replace('urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0', 'urn:example:unknown');
+    const r = await validateFile(env, 'x.xml', new TextEncoder().encode(xml));
+    expect(r.profile?.kind).toBe('unknown');
+    expect(r.issues.find((i) => i.id === 'NOTE-UNKNOWNSPECIFICATION')?.severity).toBe('warning');
+    expect(r.verdict).not.toBe('valid');
+  });
+});
