@@ -39,6 +39,7 @@ a:hover { color: var(--accent); }
 .macron-e { position: relative; display: inline-block; }
 /* Brand mark: the bar over the last E rises 35° to the right (same geometry as esote.io). */
 .macron-e::before { content: ''; position: absolute; left: 0.18em; width: 0.36em; top: -0.06em; height: 0.14em; background: var(--macron); transform: rotate(-35deg); transform-origin: left bottom; }
+.macron-e::before { top: calc(-0.06em + (1lh - 1.02em) / 2); }
 @media (forced-colors: active) { .macron-e::before { background: CanvasText; forced-color-adjust: none; } }
 .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; font-size: 15px; }
 .nav a { text-decoration: none; }
