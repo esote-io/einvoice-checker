@@ -101,7 +101,8 @@ export async function buildReportPdf(r: Report, lang: Lang): Promise<Uint8Array>
   const nErr = r.issues.filter((i) => i.severity === 'error').length;
   const nWarn = r.issues.filter((i) => i.severity === 'warning').length;
   const tone = r.verdict === 'invalid' || r.verdict === 'no-invoice-data' ? RED : r.verdict === 'valid-with-warnings' ? AMBER : GREEN;
-  text(fmt(t.verdict[r.verdict], { n: r.verdict === 'invalid' ? nErr : nWarn }), bold, 18, tone, 0, 6);
+  const incomplete = r.verdict === 'valid-with-warnings' && r.skippedRules.length > 0;
+  text(incomplete ? fmt(t.verdict.incomplete, { n: r.skippedRules.length }) : fmt(t.verdict[r.verdict], { n: r.verdict === 'invalid' ? nErr : nWarn }), bold, 18, tone, 0, 6);
   const when = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date());
   text(`${fmt(t.summaryFile, { file: r.fileName })}  ${fmt(t.checkedAt, { when })}`.replace(/[\u00a0\u202f]/g, ' '), regular, 10, MUTED);
   const inv = invoiceLine(t, r.summary, lang);

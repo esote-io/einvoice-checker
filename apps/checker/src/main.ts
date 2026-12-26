@@ -232,7 +232,9 @@ function renderReport(r: Report): void {
   const nErr = errors.length;
 
   const h1 = $('#result-h1');
-  h1.textContent = fmt(t.verdict[r.verdict], { n: r.verdict === 'invalid' ? nErr : warnings.length });
+  // Rules that couldn't run never read as a pass (audit 2026-12-26 low).
+  const incomplete = r.verdict === 'valid-with-warnings' && r.skippedRules.length > 0;
+  h1.textContent = incomplete ? fmt(t.verdict.incomplete, { n: r.skippedRules.length }) : fmt(t.verdict[r.verdict], { n: r.verdict === 'invalid' ? nErr : warnings.length });
   $('#result').dataset.verdict = r.verdict;
   $('#result-lead').textContent = [fmt(t.summaryFile, { file: r.fileName }), invoiceLine(t, r.summary, lang), t.summaryLocal].filter(Boolean).join(' ');
 

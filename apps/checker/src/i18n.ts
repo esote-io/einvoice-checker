@@ -20,6 +20,7 @@ const en = {
   verdict: {
     valid: 'This e-invoice passes the official checks.',
     'valid-with-warnings': 'This e-invoice passes, with {n} {n:warning|warnings} worth a look.',
+    incomplete: 'Not fully checked: {n} {n:rule|rules} couldn’t run on this file. The rest found no errors.',
     invalid: 'This e-invoice would be rejected: {n} {n:problem|problems}.',
     'no-invoice-data': 'This file isn’t an e-invoice yet.',
   },
@@ -97,6 +98,7 @@ const de: Strings = {
   verdict: {
     valid: 'Diese E-Rechnung besteht die offiziellen Prüfungen.',
     'valid-with-warnings': 'Diese E-Rechnung besteht, mit {n} {n:Hinweis|Hinweisen}.',
+    incomplete: 'Nicht vollständig geprüft: {n} {n:Regel konnte|Regeln konnten} für diese Datei nicht laufen. Die übrigen fanden keine Fehler.',
     invalid: 'Diese E-Rechnung würde abgelehnt: {n} Fehler.',
     'no-invoice-data': 'Diese Datei ist noch keine E-Rechnung.',
   },
@@ -172,6 +174,7 @@ const fr: Strings = {
   verdict: {
     valid: 'Cette facture électronique passe les contrôles officiels.',
     'valid-with-warnings': 'Cette facture passe, avec {n} {n:avertissement|avertissements}.',
+    incomplete: 'Vérification incomplète : {n} {n:règle n’a|règles n’ont} pas pu s’exécuter sur ce fichier. Les autres n’ont trouvé aucune erreur.',
     invalid: 'Cette facture serait rejetée : {n} {n:problème|problèmes}.',
     'no-invoice-data': 'Ce fichier n’est pas encore une facture électronique.',
   },
